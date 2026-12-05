@@ -207,11 +207,11 @@ nav svg{width:22px;height:22px}
 {
 const $=id=>document.getElementById(id);
 const DEF={looks:[
+ {id:'orig',name:'No changes',b:100,c:100,s:100,w:0,sh:0,shape:'3:4'},
  {id:'ana',name:'Bright',b:118,c:104,s:100,w:-3,sh:30,shape:'3:4'},
  {id:'warm',name:'Warm Christmas',b:110,c:106,s:110,w:8,sh:25,shape:'3:4'},
- {id:'nat',name:'Natural',b:104,c:102,s:100,w:0,sh:20,shape:'3:4'},
- {id:'orig',name:'No changes',b:100,c:100,s:100,w:0,sh:0,shape:'3:4'}],
- def:'ana',tag:{color:'cream',size:100,tilt:true},outW:'best',mode:'one',names:[],tips:false};
+ {id:'nat',name:'Natural',b:104,c:102,s:100,w:0,sh:20,shape:'3:4'}],
+ def:'orig',tag:{color:'cream',size:100,tilt:true},outW:'best',mode:'one',names:[],tips:false};
 const GEM_DEF=`Enhance and restyle this clothing flat-lay photograph for a clean, high-end Instagram boutique post while keeping the bright white fluffy rug background and every garment's exact color, pattern, buttons, pockets, and fabric texture completely accurate to the original photo.
 
 Apply these universal upgrades regardless of what items are in the photo:
@@ -230,7 +230,7 @@ const SPOTS=[[.24,.22],[.76,.26],[.26,.72],[.76,.74]];
 const CHECKS=['No mirror, nothing else in the corners','Hangers off, tags tucked inside','Everything steamed or smoothed flat','Same background as always (grey floor)','Props placed: shoes, bag, sunglasses, magazine','Phone flat, straight above the clothes','Every item fully inside the frame','Daylight from a window, no flash, lamps off'];
 let S=JSON.parse(JSON.stringify(DEF)),photos=[],cur=-1,before=false,lookSel='ana',db=null,uid=null,dl=null,saveT=0;
 try{const l=JSON.parse(localStorage.getItem('ps-settings')||'null');if(l&&l.looks)S=Object.assign(S,l)}catch(e){}
-const migrate=()=>{if(!S.v2){S.outW='best';S.v2=1}S.looks.forEach(l=>{if(l.name==='Ana bright')l.name='Bright'});if(!Array.isArray(S.names))S.names=[];if(!S.v4){S.v4=1;S.looks=S.looks.filter(l=>!l.auto);delete S.refs;if(!S.looks.some(l=>l.id==='orig'))S.looks.push({...DEF.looks.find(l=>l.id==='orig')});if(!S.looks.find(l=>l.id===S.def))S.def=S.looks[0].id}};migrate();
+const migrate=()=>{if(!S.v2){S.outW='best';S.v2=1}S.looks.forEach(l=>{if(l.name==='Ana bright')l.name='Bright'});if(!Array.isArray(S.names))S.names=[];if(!S.v4){S.v4=1;S.looks=S.looks.filter(l=>!l.auto);delete S.refs;if(!S.looks.some(l=>l.id==='orig'))S.looks.push({...DEF.looks.find(l=>l.id==='orig')});if(!S.looks.find(l=>l.id===S.def))S.def=S.looks[0].id}if(!S.v5){S.v5=1;const o=S.looks.find(l=>l.id==='orig')||{...DEF.looks[0]};S.looks=[o,...S.looks.filter(l=>l.id!=='orig')];S.def='orig'}};migrate();
 const look=id=>S.looks.find(l=>l.id===id)||S.looks[0];
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
 function persist(){try{localStorage.setItem('ps-settings',JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(async()=>{if(db&&uid){try{await db.doc('data/users/'+uid+'/settings').set(JSON.parse(JSON.stringify(S)))}catch(e){}}},900)}
