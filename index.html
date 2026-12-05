@@ -131,6 +131,8 @@ nav svg{width:22px;height:22px}
       <button class="primary" id="save">Save photo</button>
       <button id="saveAll">Save all</button>
     </div>
+    <button id="newBatch" style="width:100%;margin-top:10px">Start a new batch</button>
+    <p class="mute" style="margin:6px 0 0">Your photos and prices stay here, even if the app closes, until you start a new batch.</p>
   </div>
 </section>
 
@@ -280,11 +282,11 @@ function render(cv,p,W,opt={}){const src=opt.src||(opt.before&&p.orig?p.orig.src
 
 /* ---------- studio ---------- */
 const pv=$('pv');let raf=0;
-function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const p=photos[cur];if(!p)return;const W=Math.min(900,Math.round($('stage').clientWidth*(devicePixelRatio||1)));if(W<20)return;render(pv,p,W,{before})})}
+function draw(){keep();cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const p=photos[cur];if(!p)return;const W=Math.min(900,Math.round($('stage').clientWidth*(devicePixelRatio||1)));if(W<20)return;render(pv,p,W,{before})})}
 async function decode(f){try{return await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){return await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(f)})}}
 async function loadFile(f){const bmp=await decode(f);
  const M=1800,k=Math.min(1,M/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);if(bmp.close)bmp.close();if(bmp.src)URL.revokeObjectURL(bmp.src);return c}
-function newPhoto(src,file){const last=photos[photos.length-1];const items=last?last.items.map(r=>({...r,auto:false,placed:false})):[{name:'',price:'',x:.78,y:.8}];return{src,file,look:S.def,angle:0,zoom:1,dx:0,dy:0,mode:last?last.mode:S.mode,items,list:last?{...last.list}:{x:.76,y:.74}}}
+function newPhoto(src,file){const last=photos[photos.length-1];const items=last?last.items.map(r=>({...r,auto:false,placed:false})):[{name:'',price:'',x:.78,y:.8}];return{id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),src,file,look:S.def,angle:0,zoom:1,dx:0,dy:0,mode:last?last.mode:S.mode,items,list:last?{...last.list}:{x:.76,y:.74}}}
 $('file').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const start=photos.length;let bad=0;if(fs.length)toast('Opening photos…');for(const f of fs){try{photos.push(newPhoto(await loadFile(f),f))}catch(x){bad++}}if(bad)toast(bad+' photo(s) could not be opened');if(photos.length>start){cur=start;renderStudio()}};
 $('pick1').onclick=()=>$('file').click();
 function renderThumbs(){const t=$('thumbs');t.textContent='';photos.forEach((p,i)=>{const b=document.createElement('button');b.setAttribute('aria-label','Photo '+(i+1));if(i===cur)b.setAttribute('aria-current','true');if(p.ai){b.classList.add('ai');b.setAttribute('aria-label','Photo '+(i+1)+', cleaned by Gemini')}const c=document.createElement('canvas');const k=140/Math.max(p.src.width,p.src.height);c.width=p.src.width*k;c.height=p.src.height*k;c.getContext('2d').drawImage(p.src,0,0,c.width,c.height);b.append(c);b.onclick=()=>{cur=i;renderStudio()};const w=document.createElement('div');w.className='th';const x=document.createElement('button');x.className='x';x.textContent='×';x.setAttribute('aria-label','Remove photo '+(i+1));x.onclick=()=>{photos.splice(i,1);if(cur>=i&&cur>0)cur--;cur=Math.min(cur,photos.length-1);renderStudio();toast('Photo removed')};w.append(b);if(i===cur)w.append(x);t.append(w)});const a=document.createElement('button');a.className='add';a.textContent='+';a.setAttribute('aria-label','Add more photos');a.onclick=()=>$('file').click();t.append(a)}
@@ -302,7 +304,7 @@ function renderItems(){const p=photos[cur],box=$('items');box.textContent='';ren
   const pr=document.createElement('input');pr.type='text';pr.inputMode='decimal';pr.placeholder='16.99';pr.value=r.price;pr.setAttribute('aria-label','Price');pr.oninput=()=>{r.price=pr.value;draw()};
   const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Remove item');x.disabled=rows.length<2;x.onclick=()=>{p.items.splice(i,1);renderItems();draw()};d.append(n,pr,x);box.append(d)});
  const ab=$('addItem');ab.hidden=p.mode==='one'||rows.length>=max;ab.onclick=()=>{const s=SPOTS[p.items.length%4];p.items.push({name:'',price:'',x:s[0],y:s[1]});renderItems();draw();box.querySelector('.item:last-child input').focus()}}
-function renderStudio(){const has=photos.length>0;$('empty').hidden=has;$('work').hidden=!has;if(!has)return;const p=photos[cur];renderThumbs();
+function renderStudio(){keep();const has=photos.length>0;$('empty').hidden=has;$('work').hidden=!has;if(!has)return;const p=photos[cur];renderThumbs();
  chipRow($('lookChips'),S.looks.map(l=>[l.id,l.name]),p.look,v=>{p.look=v;renderStudio()});
  const hk=!!getKey(),left=photos.filter(o=>!o.ai).length;$('gem').textContent=hk?(p.ai?'✦ Clean up again':'✦ Clean up with Gemini'):'✦ Clean up with Gemini';$('gemAll').hidden=!hk||photos.length<2||left<1;$('gemAll').textContent='✦ Clean up all ('+left+')';
  $('gemHint').textContent=hk?(p.ai?'Cleaned by Gemini. Hold "before" to compare with the original, or tap Reset to go back.':'Gemini cleans this photo for you, right here. About '+((S.gemSize||'2K')==='1K'?3:5)+' cents a photo.'):'Copies your prompt and sends this photo to the Gemini app. Paste the prompt there, save Gemini’s photo, then add it here with +.';
@@ -434,7 +436,7 @@ function renderPrices(){const box=$('plist');box.textContent='';
   const upd=()=>{r.name=n.value;r.price=pr.value;const has=!!(r.name.trim()||r.price.trim());
    if(has&&p.mode==='none')p.mode='one';if(!has&&p.mode==='one')p.mode='none';
    if(has&&!r.placed&&!r.auto){const[x,y]=emptySpot(p);r.x=x;r.y=y;r.auto=true;if(p.mode==='list')p.list={x,y}}};
-  n.oninput=upd;pr.oninput=upd;n.onchange=()=>remember(n.value);
+  n.oninput=()=>{upd();keep()};pr.oninput=()=>{upd();keep()};n.onchange=()=>remember(n.value);
   n.onkeydown=pr.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const all=[...box.querySelectorAll('input')],j=all.indexOf(e.target);if(all[j+1])all[j+1].focus();else e.target.blur()}};
   row.append(b,n,pr);
   if((p.mode==='each'||p.mode==='list')&&p.items.filter(x=>x.name||x.price).length>1){const m=document.createElement('p');m.className='mute more';m.textContent='This photo has several items. Tap the photo to edit them all.';row.append(m)}
@@ -458,7 +460,25 @@ document.fonts&&document.fonts.load('600 20px Cinzel').then(()=>document.fonts.l
 let seen=false;try{seen=localStorage.getItem('ps-tips')==='1'}catch(e){}
 if(!seen)$('tips').classList.add('on');
 $('tipsOk').onclick=()=>{$('tips').classList.remove('on');try{localStorage.setItem('ps-tips','1')}catch(e){}};
+/* ---------- keep the current batch on the phone (IndexedDB), so nothing is lost if the app closes ---------- */
+let idb=null,keepT=0,restoring=true;
+function openDB(){return new Promise(ok=>{try{const r=indexedDB.open('photo-studio',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('files');d.createObjectStore('meta')};r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch(e){ok(null)}})}
+const tx=(st,mode)=>idb.transaction(st,mode).objectStore(st);
+const req=r=>new Promise(ok=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)});
+const STATE=['look','angle','zoom','dx','dy','mode','items','list','ai'];
+function keep(){if(restoring||!idb)return;clearTimeout(keepT);keepT=setTimeout(async()=>{try{
+ for(const p of photos){if(p._kf!==p.file||p._ko!==(p.orig&&p.orig.file)){await req(tx('files','readwrite').put({file:p.file,orig:p.orig?p.orig.file:null},p.id));p._kf=p.file;p._ko=p.orig&&p.orig.file}}
+ const keys=await req(tx('files','readonly').getAllKeys())||[],ids=new Set(photos.map(p=>p.id));for(const k of keys)if(!ids.has(k))await req(tx('files','readwrite').delete(k));
+ await req(tx('meta','readwrite').put({cur,photos:photos.map(p=>{const o={id:p.id};STATE.forEach(k=>o[k]=JSON.parse(JSON.stringify(p[k]??null)));return o})},'batch'))}catch(e){}},700)}
+async function restore(){idb=await openDB();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+ if(idb){try{const m=await req(tx('meta','readonly').get('batch'));if(m&&m.photos&&m.photos.length&&!photos.length){toast('Bringing back your last batch…');
+  for(const st of m.photos){const f=await req(tx('files','readonly').get(st.id));if(!f||!f.file)continue;try{const p=newPhoto(await loadFile(f.file),f.file);p.id=st.id;STATE.forEach(k=>{if(st[k]!=null)p[k]=st[k]});
+   if(f.orig)p.orig={src:await loadFile(f.orig),file:f.orig};p._kf=p.file;p._ko=p.orig&&p.orig.file;photos.push(p)}catch(e){}}
+  cur=Math.max(0,Math.min(m.cur||0,photos.length-1));if(photos.length){renderStudio();toast(photos.length+' photo'+(photos.length>1?'s':'')+' from your last batch')}}}catch(e){}}
+ restoring=false;keep()}
+$('newBatch').onclick=async()=>{if(photos.length&&!confirm('Remove all '+photos.length+' photos from the app and start again? Photos you already saved stay in your Photos app.'))return;photos=[];cur=-1;if(idb){try{await req(tx('files','readwrite').clear());await req(tx('meta','readwrite').delete('batch'))}catch(e){}}renderStudio();toast('Ready for a new batch')};
 renderStudio();
+restore();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
