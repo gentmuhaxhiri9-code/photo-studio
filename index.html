@@ -37,6 +37,8 @@ h2{font:600 15px/1.2 Montserrat,sans-serif;margin:22px 0 8px}
 .mute{color:var(--mute);font-size:13px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 button,select,input{font:inherit;color:inherit}
+button,.stage,nav,.chip{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button{touch-action:manipulation}
 button{min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .primary{background:var(--btn);color:var(--btnink);border-color:var(--btn);font-weight:600}
@@ -264,7 +266,7 @@ function renderStudio(){const has=photos.length>0;$('empty').hidden=has;$('work'
 $('ang').oninput=e=>{const p=photos[cur];p.angle=+e.target.value;$('angO').textContent=(p.angle>0?'+':'')+p.angle+'°';clampPan(p);draw()};
 $('zoom').oninput=e=>{const p=photos[cur];p.zoom=+e.target.value;$('zoomO').textContent=Math.round(p.zoom*100)+'%';clampPan(p);draw()};
 function clampPan(p){const[w,h]=dims(p,360),G=geo(p,w,h);p.dx=Math.max(-G.mx,Math.min(G.mx,p.dx));p.dy=Math.max(-G.my,Math.min(G.my,p.dy))}
-const hold=v=>{before=v;draw()};$('before').addEventListener('pointerdown',()=>hold(true));['pointerup','pointerleave','pointercancel'].forEach(ev=>$('before').addEventListener(ev,()=>before&&hold(false)));
+const hold=v=>{before=v;draw()};$('before').addEventListener('pointerdown',e=>{e.preventDefault();hold(true)});$('before').addEventListener('contextmenu',e=>e.preventDefault());$('before').addEventListener('touchstart',e=>e.preventDefault(),{passive:false});$('before').addEventListener('touchend',()=>before&&hold(false));['pointerup','pointerleave','pointercancel'].forEach(ev=>$('before').addEventListener(ev,()=>before&&hold(false)));
 $('remove').onclick=()=>{photos.splice(cur,1);cur=Math.min(cur,photos.length-1);renderStudio();toast('Photo removed')};
 $('reset').onclick=()=>{const p=photos[cur];Object.assign(p,{look:S.def,angle:0,zoom:1,dx:0,dy:0});renderStudio();toast('Photo reset')};
 $('useAll').onclick=()=>{const p=photos[cur];photos.forEach(o=>{if(o===p)return;o.mode=p.mode;o.look=p.look;o.items=p.items.map(r=>({...r}));o.list={...p.list};clampPan(o)});renderThumbs();toast('Copied to all '+photos.length+' photos')};
