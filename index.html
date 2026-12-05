@@ -79,6 +79,10 @@ nav svg{width:22px;height:22px}
 .sheet.on{display:flex}
 .sheet img{max-width:100%;max-height:72vh;border-radius:8px}
 .sheet p{color:#fff;text-align:center;margin:0;font-size:14px}
+.refs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.refs div{position:relative;width:64px;height:80px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.refs img{width:100%;height:100%;object-fit:cover;display:block}
+.refs button{position:absolute;top:3px;right:3px;min-height:0;width:26px;height:26px;padding:0;border-radius:13px;font-size:15px;line-height:1;background:rgba(0,0,0,.6);color:#fff;border:0}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
@@ -104,6 +108,7 @@ nav svg{width:22px;height:22px}
     </div>
     <h2 class="step"><span>2</span>Look and frame</h2>
     <div class="chips" id="lookChips"></div>
+    <p class="mute" id="autoNote" hidden style="margin:6px 0 0"></p>
     <div class="lbl"><label for="ang">Straighten</label><output id="angO"></output></div>
     <input type="range" id="ang" min="-10" max="10" step="0.5">
     <div class="lbl"><label for="zoom">Zoom (or pinch the photo)</label><output id="zoomO"></output></div>
@@ -125,11 +130,18 @@ nav svg{width:22px;height:22px}
 
 <section id="v-looks" hidden>
   <h1>Looks</h1>
-  <p class="mute" style="margin-top:-6px">A look is a saved set of light and colour. "Bright" gives the clean, bright style.</p>
+  <p class="mute" style="margin-top:-6px">A look is a saved set of light and colour. "Bright" gives the clean, bright style. "Auto match" copies the light of photos you love.</p>
   <div class="chips" id="lookList"></div>
   <div class="card" style="margin-top:12px">
     <label class="lbl" for="lkName" style="margin-top:0">Name</label>
     <input type="text" id="lkName" maxlength="30">
+    <div id="lkAuto" hidden>
+      <h2 style="margin-top:16px">Photos to copy</h2>
+      <p class="mute" style="margin:0">Add 3 to 5 photos you love, taken on the same background you use. Auto match makes each new photo as bright, white and warm as these. It never changes the clothes.</p>
+      <div class="refs" id="refs"></div>
+      <button id="refAdd" style="width:100%">+ Add photos to copy</button>
+      <p class="mute" style="margin:10px 0 0">The sliders below fine-tune every Auto match photo.</p>
+    </div>
     <div id="lkSliders"></div>
     <label class="lbl" for="lkShape">Photo shape</label>
     <select id="lkShape"><option value="3:4">Tall 3:4 (Instagram grid)</option><option value="4:5">Tall 4:5</option><option value="1:1">Square</option><option value="orig">Same as photo</option></select>
@@ -170,6 +182,7 @@ nav svg{width:22px;height:22px}
 </nav>
 
 <input type="file" id="file" accept="image/*" multiple hidden>
+<input type="file" id="refFile" accept="image/*" multiple hidden>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet tips" id="tips" role="dialog" aria-modal="true" aria-labelledby="tipsT">
   <div class="card" style="max-width:420px;width:100%">
@@ -187,6 +200,7 @@ nav svg{width:22px;height:22px}
 const $=id=>document.getElementById(id);
 const DEF={looks:[
  {id:'ana',name:'Bright',b:118,c:104,s:100,w:-3,sh:30,shape:'3:4'},
+ {id:'auto',name:'Auto match',auto:true,b:100,c:100,s:100,w:0,sh:30,shape:'3:4'},
  {id:'warm',name:'Warm Christmas',b:110,c:106,s:110,w:8,sh:25,shape:'3:4'},
  {id:'nat',name:'Natural',b:104,c:102,s:100,w:0,sh:20,shape:'3:4'}],
  def:'ana',tag:{color:'cream',size:100,tilt:true},outW:'best',mode:'one',names:[],tips:false};
@@ -199,7 +213,7 @@ const SPOTS=[[.24,.22],[.76,.26],[.26,.72],[.76,.74]];
 const CHECKS=['No mirror, nothing else in the corners','Hangers off, tags tucked inside','Everything steamed or smoothed flat','Same background as always (grey floor)','Props placed: shoes, bag, sunglasses, magazine','Phone flat, straight above the clothes','Every item fully inside the frame','Daylight from a window, no flash, lamps off'];
 let S=JSON.parse(JSON.stringify(DEF)),photos=[],cur=-1,before=false,lookSel='ana',db=null,uid=null,dl=null,saveT=0;
 try{const l=JSON.parse(localStorage.getItem('ps-settings')||'null');if(l&&l.looks)S=Object.assign(S,l)}catch(e){}
-const migrate=()=>{if(!S.v2){S.outW='best';S.v2=1}S.looks.forEach(l=>{if(l.name==='Ana bright')l.name='Bright'});if(!Array.isArray(S.names))S.names=[]};migrate();
+const migrate=()=>{if(!S.v2){S.outW='best';S.v2=1}S.looks.forEach(l=>{if(l.name==='Ana bright')l.name='Bright'});if(!Array.isArray(S.names))S.names=[];if(!Array.isArray(S.refs))S.refs=[];if(!S.v3){S.v3=1;if(!S.looks.some(l=>l.auto))S.looks.splice(1,0,{...DEF.looks.find(l=>l.auto)})}};migrate();
 const look=id=>S.looks.find(l=>l.id===id)||S.looks[0];
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
 function persist(){try{localStorage.setItem('ps-settings',JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(async()=>{if(db&&uid){try{await db.doc('data/users/'+uid+'/settings').set(JSON.parse(JSON.stringify(S)))}catch(e){}}},900)}
@@ -209,8 +223,22 @@ function persist(){try{localStorage.setItem('ps-settings',JSON.stringify(S))}cat
 /* ---------- image pipeline ---------- */
 function dims(p,W){const sh=look(p.look).shape;const r=sh==='4:5'?1.25:sh==='1:1'?1:sh==='orig'?p.src.height/p.src.width:4/3;return[W,Math.round(W*r)]}
 function geo(p,W,H){const a=p.angle*Math.PI/180,c=Math.abs(Math.cos(a)),sn=Math.abs(Math.sin(a)),iw=p.src.width,ih=p.src.height;const s=Math.max((W*c+H*sn)/iw,(W*sn+H*c)/ih)*p.zoom;const bw=s*(iw*c+ih*sn),bh=s*(iw*sn+ih*c);return{a,s,mx:Math.max(0,(bw-W)/2/W),my:Math.max(0,(bh-H)/2/H)}}
-function adjust(ctx,W,H,L){const im=ctx.getImageData(0,0,W,H),d=im.data;const g=100/L.b,cf=L.c/100,sf=L.s/100,lut=[new Uint8ClampedArray(256),new Uint8ClampedArray(256),new Uint8ClampedArray(256)],off=[L.w*1.3,L.w*.35,-L.w*1.3];
- for(let ch=0;ch<3;ch++)for(let v=0;v<256;v++){let x=255*Math.pow(v/255,g);x=(x-128)*cf+128+off[ch];lut[ch][v]=x}
+/* Auto match: measure a photo's black point, white point (per colour, so the rug's tint is caught) and how bright the background is,
+   then map them onto the same numbers from the owner's favourite photos. Only light and colour balance change, never the clothes. */
+function stats(img){const k=Math.min(1,240/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data;
+ const H=[0,1,2,3].map(()=>new Uint32Array(256));let n=0;for(let i=0;i<d.length;i+=4){H[0][d[i]]++;H[1][d[i+1]]++;H[2][d[i+2]]++;H[3][Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2])]++;n++}
+ const pc=(h,q)=>{let s=0;const t=q*n;for(let v=0;v<256;v++){s+=h[v];if(s>=t)return v}return 255};
+ return{lo:[0,1,2].map(i=>pc(H[i],.01)),hi:[0,1,2].map(i=>pc(H[i],.98)),mid:pc(H[3],.8)}}
+const AUTO_DEF={lo:[14,14,14],hi:[247,246,243],mid:228};
+function target(){const r=S.refs||[];if(!r.length)return AUTO_DEF;const av=f=>r.reduce((a,x)=>a+f(x.st),0)/r.length;return{lo:[0,1,2].map(i=>av(s=>s.lo[i])),hi:[0,1,2].map(i=>av(s=>s.hi[i])),mid:av(s=>s.mid)}}
+function autoLut(p){if(!p.st)p.st=stats(p.src);const s=p.st,t=target();
+ // Dark point is shared by all colours (dark clothes would otherwise tint the shadows); colour balance comes only from the bright background.
+ const slo=Math.min(...s.lo),tlo=(t.lo[0]+t.lo[1]+t.lo[2])/3;
+ const lin=[0,1,2].map(i=>{const lo=Math.min(slo,s.hi[i]-20),k=Math.max(.8,Math.min(1.6,(t.hi[i]-tlo)/Math.max(20,s.hi[i]-lo)));return v=>(v-lo)*k+tlo});
+ const m=(lin[0](s.mid)+lin[1](s.mid)+lin[2](s.mid))/3,g=Math.max(.7,Math.min(1.4,Math.log(Math.min(.99,t.mid/255))/Math.log(Math.min(.99,Math.max(.05,m/255)))));
+ return[0,1,2].map(i=>{const a=new Float32Array(256);for(let v=0;v<256;v++)a[v]=255*Math.pow(Math.max(0,Math.min(255,lin[i](v)))/255,g);return a})}
+function adjust(ctx,W,H,L,p){const im=ctx.getImageData(0,0,W,H),d=im.data;const g=100/L.b,cf=L.c/100,sf=L.s/100,lut=[new Uint8ClampedArray(256),new Uint8ClampedArray(256),new Uint8ClampedArray(256)],off=[L.w*1.3,L.w*.35,-L.w*1.3];const A=L.auto&&p?autoLut(p):null;
+ for(let ch=0;ch<3;ch++)for(let v=0;v<256;v++){let x=255*Math.pow((A?A[ch][v]:v)/255,g);x=(x-128)*cf+128+off[ch];lut[ch][v]=x}
  for(let i=0;i<d.length;i+=4){let r=lut[0][d[i]],gg=lut[1][d[i+1]],b=lut[2][d[i+2]];if(sf!==1){const l=.299*r+.587*gg+.114*b;r=l+(r-l)*sf;gg=l+(gg-l)*sf;b=l+(b-l)*sf}d[i]=r;d[i+1]=gg;d[i+2]=b}
  const k=L.sh/100*.9;if(k>0){const o=new Uint8ClampedArray(d),R=W*4;for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*R+x*4;for(let ch=0;ch<3;ch++){const j=i+ch;d[j]=o[j]*(1+4*k)-k*(o[j-4]+o[j+4]+o[j-R]+o[j+R])}}}
  ctx.putImageData(im,0,0)}
@@ -232,7 +260,7 @@ function tags(p){if(p.mode==='none')return[];const it=p.items.filter(r=>r.name||
  return p.items.map((r,i)=>(r.name||r.price)?{kind:'each',rows:[r],x:r.x,y:r.y,rot:[-7,5,-4,6][i%4],ref:r}:null).filter(Boolean)}
 function render(cv,p,W,opt={}){const src=opt.src||p.src,q={...p,src};const[w,h]=dims(q,W);cv.width=w;cv.height=h;const ctx=cv.getContext('2d',{willReadFrequently:true});const G=geo(q,w,h);
  ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(w/2+p.dx*w,h/2+p.dy*h);ctx.rotate(G.a);ctx.scale(G.s,G.s);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(src,-src.width/2,-src.height/2);ctx.restore();
- if(opt.before)return;adjust(ctx,w,h,look(p.look));const U=w/360*S.tag.size/100;tags(p).forEach(t=>{const B=tagBox(t.kind,t.rows.length);drawTag(ctx,t.x*w,t.y*h+B.st*U/2,t.kind,t.rows,U,t.rot)})}
+ if(opt.before)return;adjust(ctx,w,h,look(p.look),p);const U=w/360*S.tag.size/100;tags(p).forEach(t=>{const B=tagBox(t.kind,t.rows.length);drawTag(ctx,t.x*w,t.y*h+B.st*U/2,t.kind,t.rows,U,t.rot)})}
 
 /* ---------- studio ---------- */
 const pv=$('pv');let raf=0;
@@ -260,6 +288,7 @@ function renderItems(){const p=photos[cur],box=$('items');box.textContent='';ren
  const ab=$('addItem');ab.hidden=p.mode==='one'||rows.length>=max;ab.onclick=()=>{const s=SPOTS[p.items.length%4];p.items.push({name:'',price:'',x:s[0],y:s[1]});renderItems();draw();box.querySelector('.item:last-child input').focus()}}
 function renderStudio(){const has=photos.length>0;$('empty').hidden=has;$('work').hidden=!has;if(!has)return;const p=photos[cur];renderThumbs();
  chipRow($('lookChips'),S.looks.map(l=>[l.id,l.name]),p.look,v=>{p.look=v;renderStudio()});
+ const an=$('autoNote'),nr=S.refs.length;an.hidden=!look(p.look).auto;an.textContent=nr?'Matched to your '+nr+' favourite photo'+(nr>1?'s':'')+'.':'Tip: in Looks, add photos you love. Auto match will copy their light.';
  $('ang').value=p.angle;$('angO').textContent=(p.angle>0?'+':'')+p.angle+'°';$('zoom').value=p.zoom;$('zoomO').textContent=Math.round(p.zoom*100)+'%';
  const sg=$('modes');sg.textContent='';MODES.forEach(([v,l])=>{const b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',String(p.mode===v));b.onclick=()=>{p.mode=v;S.mode=v;persist();if(v==='each')p.items.forEach((r,i)=>{if(i>0&&r.x===p.items[0].x&&r.y===p.items[0].y){r.x=SPOTS[i%4][0];r.y=SPOTS[i%4][1]}});renderStudio()};sg.append(b)});
  $('modeHint').textContent=HINTS[p.mode];renderItems();$('saveAll').hidden=photos.length<2;$('useAll').hidden=photos.length<2;$('count').textContent=photos.length>1?'photo '+(cur+1)+' of '+photos.length:'';$('saveAll').textContent='Save all ('+photos.length+')';draw()}
@@ -308,7 +337,14 @@ function renderLooks(){if(!S.looks.find(l=>l.id===lookSel))lookSel=S.looks[0].id
  $('lkName').value=L.name;$('lkShape').value=L.shape;const sl=$('lkSliders');sl.textContent='';
  SLIDERS.forEach(([k,lab,mn,mx])=>{const lb=document.createElement('div');lb.className='lbl';const t=document.createElement('label');t.htmlFor='lk-'+k;t.textContent=lab;const o=document.createElement('output');const show=()=>o.textContent=k==='w'?(L.w>0?'warmer +'+L.w:L.w<0?'cooler '+L.w:'neutral'):k==='sh'?L.sh:(L[k]-100>0?'+':'')+(L[k]-100);show();lb.append(t,o);
   const r=document.createElement('input');r.type='range';r.id='lk-'+k;r.min=mn;r.max=mx;r.step=1;r.value=L[k];r.oninput=()=>{L[k]=+r.value;show();persist();draw()};sl.append(lb,r)});
- $('lkNote').textContent=L.id===S.def?'New photos start with this look.':'';$('lkDel').disabled=S.looks.length<2;$('lkDefault').disabled=L.id===S.def}
+ $('lkNote').textContent=L.id===S.def?'New photos start with this look.':'';$('lkDel').disabled=S.looks.length<2||(L.auto&&S.looks.filter(l=>l.auto).length<2);$('lkDefault').disabled=L.id===S.def;
+ $('lkAuto').hidden=!L.auto;if(L.auto)renderRefs()}
+function renderRefs(){const b=$('refs');b.textContent='';S.refs.forEach((r,i)=>{const d=document.createElement('div');const im=document.createElement('img');im.src=r.t;im.alt='Photo to copy '+(i+1);const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Remove this photo');x.onclick=()=>{S.refs.splice(i,1);persist();renderRefs();draw()};d.append(im,x);b.append(d)});
+ $('refAdd').textContent=S.refs.length?'+ Add more':'+ Add photos to copy';$('refAdd').hidden=S.refs.length>=8}
+$('refAdd').onclick=()=>$('refFile').click();
+$('refFile').onchange=async e=>{const fs=[...e.target.files].slice(0,8-S.refs.length);e.target.value='';if(!fs.length)return;toast('Learning the look…');let bad=0;
+ for(const f of fs){try{const bmp=await decode(f);const st=stats(bmp),k=160/Math.max(bmp.width,bmp.height),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);if(bmp.close)bmp.close();if(bmp.src)URL.revokeObjectURL(bmp.src);S.refs.push({t:c.toDataURL('image/jpeg',.7),st})}catch(x){bad++}}
+ persist();renderRefs();draw();toast(bad?bad+' photo(s) could not be opened':'Auto match learned from '+S.refs.length+' photo'+(S.refs.length>1?'s':''))};
 $('lkName').oninput=e=>{look(lookSel).name=e.target.value||'Look';persist();chipRow($('lookList'),S.looks.map(l=>[l.id,l.name+(l.id===S.def?' ★':'')]),lookSel,v=>{lookSel=v;renderLooks()})};
 $('lkShape').onchange=e=>{look(lookSel).shape=e.target.value;persist();photos.forEach(clampPan);draw()};
 $('lkDefault').onclick=()=>{S.def=lookSel;persist();renderLooks();toast('New photos will use this look')};
