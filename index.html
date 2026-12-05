@@ -285,7 +285,7 @@ async function blobOf(p){let full=null;try{full=await decode(p.file)}catch(e){}c
  if(full){if(full.close)full.close();if(full.src)URL.revokeObjectURL(full.src)}
  const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.95));c.width=c.height=1;return b}
 let ready=[];
-const fname=i=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return'alda-'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes())+'-'+(i+1)+'.jpg'};
+const fname=i=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return'photo-'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes())+'-'+(i+1)+'.jpg'};
 async function prepare(idx){const out=[];for(let k=0;k<idx.length;k++){toast(idx.length>1?'Preparing photo '+(k+1)+' of '+idx.length+'…':'Preparing photo…');const b=await blobOf(photos[idx[k]]);out.push(new File([b],fname(idx[k]),{type:'image/jpeg'}))}return out}
 async function deliver(files){
  if(navigator.canShare&&navigator.share&&navigator.canShare({files})){try{await navigator.share({files});return'ok'}catch(e){return e&&e.name==='AbortError'?'cancel':'tap'}}
