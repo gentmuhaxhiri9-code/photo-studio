@@ -67,6 +67,11 @@ input[type=range]{width:100%;accent-color:var(--gold);height:32px}
 .lbl output{color:var(--mute)}
 .item{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 50px;gap:8px;margin-top:8px}
 .item button{padding:0}
+.fine summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;list-style:none}
+.fine summary::-webkit-details-marker{display:none}
+.fine summary::before{content:'›';display:inline-block;font-size:20px;color:var(--gold);transition:transform .15s}
+.fine[open] summary::before{transform:rotate(90deg)}
+.fine small{font-weight:500;margin-left:auto}
 .prow{display:grid;grid-template-columns:104px minmax(0,1.5fr) minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .prow button{width:104px;height:130px;min-height:0;padding:0;overflow:hidden;border-radius:10px}
 .prow canvas{width:100%;height:100%;object-fit:cover;display:block}
@@ -114,6 +119,10 @@ nav svg{width:22px;height:22px}
     <div class="chips" id="lookChips"></div>
     <div class="row" style="margin-top:10px"><button id="gem" class="grow">✦ Clean up with Gemini</button><button id="gemAll" class="grow" hidden>✦ Clean up all</button></div>
     <p class="mute" id="gemHint" style="margin:6px 0 0"></p>
+    <details class="card fine" id="fine" style="margin-top:12px"><summary>Fine-tune this photo <small class="mute" id="fineNote"></small></summary>
+      <div id="adjBox"></div>
+      <div class="row" style="margin-top:12px"><button id="adjReset" class="grow">Reset sliders</button><button id="adjAll" class="grow">Copy to all photos</button></div>
+    </details>
     <div class="lbl"><label for="ang">Straighten</label><output id="angO"></output></div>
     <input type="range" id="ang" min="-10" max="10" step="0.5">
     <div class="lbl"><label for="zoom">Zoom (or pinch the photo)</label><output id="zoomO"></output></div>
@@ -260,6 +269,17 @@ function adjust(ctx,W,H,L){const im=ctx.getImageData(0,0,W,H),d=im.data;const g=
  for(let i=0;i<d.length;i+=4){let r=lut[0][d[i]],gg=lut[1][d[i+1]],b=lut[2][d[i+2]];if(sf!==1){const l=.299*r+.587*gg+.114*b;r=l+(r-l)*sf;gg=l+(gg-l)*sf;b=l+(b-l)*sf}d[i]=r;d[i+1]=gg;d[i+2]=b}
  const k=L.sh/100*.9;if(k>0){const o=new Uint8ClampedArray(d),R=W*4;for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*R+x*4;for(let ch=0;ch<3;ch++){const j=i+ch;d[j]=o[j]*(1+4*k)-k*(o[j-4]+o[j+4]+o[j-R]+o[j+R])}}}
  ctx.putImageData(im,0,0)}
+/* Lightroom-style sliders for one photo, applied after the look. Each runs -100..100, 0 = no change. */
+const ADJ=[['exp','Exposure'],['con','Contrast'],['hi','Highlights'],['sha','Shadows'],['whi','Whites'],['bla','Blacks'],['temp','Warmth'],['tint','Tint'],['vib','Vibrance'],['sat','Saturation']];
+const sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+function edits(ctx,W,H,a){if(!a||ADJ.every(([k])=>!a[k]))return;const v=k=>(a[k]||0)/100,im=ctx.getImageData(0,0,W,H),d=im.data,T=new Float32Array(256);
+ for(let i=0;i<256;i++){let x=i/255*Math.pow(2,v('exp'));x=(x-.5)*(1+v('con')*.6)+.5;x=Math.max(0,Math.min(1.2,x));
+  x+=v('hi')*.22*sm(.45,1,x);x+=v('sha')*.22*(1-sm(0,.55,x));x+=v('whi')*.12*sm(.7,1,x);x+=v('bla')*.12*(1-sm(0,.3,x));T[i]=Math.max(0,Math.min(1,x))*255}
+ const oR=v('temp')*30+v('tint')*10,oG=-v('tint')*22,oB=-v('temp')*30+v('tint')*10,sa=v('sat'),vi=v('vib');
+ for(let i=0;i<d.length;i+=4){let r=T[d[i]]+oR,g=T[d[i+1]]+oG,b=T[d[i+2]]+oB;
+  if(sa||vi){const l=.299*r+.587*g+.114*b,mx=Math.max(r,g,b),mn=Math.min(r,g,b),s=mx>0?(mx-mn)/mx:0,f=1+sa+vi*(1-s)*1.2;r=l+(r-l)*f;g=l+(g-l)*f;b=l+(b-l)*f}
+  d[i]=r;d[i+1]=g;d[i+2]=b}
+ ctx.putImageData(im,0,0)}
 const fmtP=t=>{t=String(t||'').trim();if(!t)return'';return/[€$£]|lek|chf/i.test(t)?t:t.replace(',','.')+'€'};
 function tagBox(kind,n){return kind==='each'?{w:62,h:80,st:18}:kind==='list'?{w:112,h:30+n*31,st:22}:{w:76,h:98,st:22}}
 function spaced(ctx,t,x,y,sp){const ws=[...t].map(c=>ctx.measureText(c).width),tot=ws.reduce((a,b)=>a+b,0)+sp*(ws.length-1);let cx=x-tot/2;ctx.textAlign='left';[...t].forEach((c,i)=>{ctx.fillText(c,cx,y);cx+=ws[i]+sp});ctx.textAlign='center';return tot}
@@ -278,7 +298,7 @@ function tags(p){if(p.mode==='none')return[];const it=p.items.filter(r=>r.name||
  return p.items.map((r,i)=>(r.name||r.price)?{kind:'each',rows:[r],x:r.x,y:r.y,rot:[-7,5,-4,6][i%4],ref:r}:null).filter(Boolean)}
 function render(cv,p,W,opt={}){const src=opt.src||(opt.before&&p.orig?p.orig.src:p.src),q={...p,src};const[w,h]=dims(q,W);cv.width=w;cv.height=h;const ctx=cv.getContext('2d',{willReadFrequently:true});const G=geo(q,w,h);
  ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(w/2+p.dx*w,h/2+p.dy*h);ctx.rotate(G.a);ctx.scale(G.s,G.s);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(src,-src.width/2,-src.height/2);ctx.restore();
- if(opt.before)return;adjust(ctx,w,h,look(p.look));const U=w/360*S.tag.size/100;tags(p).forEach(t=>{const B=tagBox(t.kind,t.rows.length);drawTag(ctx,t.x*w,t.y*h+B.st*U/2,t.kind,t.rows,U,t.rot)})}
+ if(opt.before)return;adjust(ctx,w,h,look(p.look));edits(ctx,w,h,p.adj);const U=w/360*S.tag.size/100;tags(p).forEach(t=>{const B=tagBox(t.kind,t.rows.length);drawTag(ctx,t.x*w,t.y*h+B.st*U/2,t.kind,t.rows,U,t.rot)})}
 
 /* ---------- studio ---------- */
 const pv=$('pv');let raf=0;
@@ -308,15 +328,22 @@ function renderStudio(){keep();const has=photos.length>0;$('empty').hidden=has;$
  chipRow($('lookChips'),S.looks.map(l=>[l.id,l.name]),p.look,v=>{p.look=v;renderStudio()});
  const hk=!!getKey(),left=photos.filter(o=>!o.ai).length;$('gem').textContent=hk?(p.ai?'✦ Clean up again':'✦ Clean up with Gemini'):'✦ Clean up with Gemini';$('gemAll').hidden=!hk||photos.length<2||left<1;$('gemAll').textContent='✦ Clean up all ('+left+')';
  $('gemHint').textContent=hk?(p.ai?'Cleaned by Gemini. Hold "before" to compare with the original, or tap Reset to go back.':'Gemini cleans this photo for you, right here. About '+((S.gemSize||'2K')==='1K'?3:5)+' cents a photo.'):'Copies your prompt and sends this photo to the Gemini app. Paste the prompt there, save Gemini’s photo, then add it here with +.';
+ renderAdj(p);
  $('ang').value=p.angle;$('angO').textContent=(p.angle>0?'+':'')+p.angle+'°';$('zoom').value=p.zoom;$('zoomO').textContent=Math.round(p.zoom*100)+'%';
  const sg=$('modes');sg.textContent='';MODES.forEach(([v,l])=>{const b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',String(p.mode===v));b.onclick=()=>{p.mode=v;S.mode=v;persist();if(v==='each')p.items.forEach((r,i)=>{if(i>0&&r.x===p.items[0].x&&r.y===p.items[0].y){r.x=SPOTS[i%4][0];r.y=SPOTS[i%4][1]}});renderStudio()};sg.append(b)});
  $('modeHint').textContent=HINTS[p.mode];renderItems();$('saveAll').hidden=photos.length<2;$('useAll').hidden=photos.length<2;$('pricesAll').hidden=photos.length<2;$('pricesAll').textContent='Prices for all '+photos.length+' photos';$('count').textContent=photos.length>1?'photo '+(cur+1)+' of '+photos.length:'';$('saveAll').textContent='Save all ('+photos.length+')';draw()}
+function renderAdj(p){if(!p.adj)p.adj={};const box=$('adjBox');box.textContent='';const n=ADJ.filter(([k])=>p.adj[k]).length;$('fineNote').textContent=n?n+' changed':'';
+ ADJ.forEach(([k,lab])=>{const lb=document.createElement('div');lb.className='lbl';const t=document.createElement('label');t.htmlFor='adj-'+k;t.textContent=lab;const o=document.createElement('output');const val=()=>p.adj[k]||0;const showV=()=>o.textContent=val()>0?'+'+val():String(val());showV();lb.append(t,o);
+  const r=document.createElement('input');r.type='range';r.id='adj-'+k;r.min=-100;r.max=100;r.step=1;r.value=val();r.oninput=()=>{p.adj[k]=+r.value;showV();draw()};r.onchange=()=>{const c=ADJ.filter(([q])=>p.adj[q]).length;$('fineNote').textContent=c?c+' changed':''};
+  t.ondblclick=()=>{p.adj[k]=0;r.value=0;showV();draw()};box.append(lb,r)})}
+$('adjReset').onclick=()=>{const p=photos[cur];p.adj={};renderAdj(p);draw();toast('Sliders reset')};
+$('adjAll').onclick=()=>{const p=photos[cur],a={...(p.adj||{})};photos.forEach(o=>{if(o!==p)o.adj={...a}});keep();toast('Copied to all '+photos.length+' photos')};
 $('ang').oninput=e=>{const p=photos[cur];p.angle=+e.target.value;$('angO').textContent=(p.angle>0?'+':'')+p.angle+'°';clampPan(p);draw()};
 $('zoom').oninput=e=>{const p=photos[cur];p.zoom=+e.target.value;$('zoomO').textContent=Math.round(p.zoom*100)+'%';clampPan(p);draw()};
 function clampPan(p){const[w,h]=dims(p,360),G=geo(p,w,h);p.dx=Math.max(-G.mx,Math.min(G.mx,p.dx));p.dy=Math.max(-G.my,Math.min(G.my,p.dy))}
 const hold=v=>{before=v;draw()};$('before').addEventListener('pointerdown',e=>{e.preventDefault();hold(true)});$('before').addEventListener('contextmenu',e=>e.preventDefault());$('before').addEventListener('touchstart',e=>e.preventDefault(),{passive:false});$('before').addEventListener('touchend',()=>before&&hold(false));['pointerup','pointerleave','pointercancel'].forEach(ev=>$('before').addEventListener(ev,()=>before&&hold(false)));
 $('remove').onclick=()=>{photos.splice(cur,1);cur=Math.min(cur,photos.length-1);renderStudio();toast('Photo removed')};
-$('reset').onclick=()=>{const p=photos[cur];if(p.orig){Object.assign(p,{src:p.orig.src,file:p.orig.file,st:null,ai:false});p.orig=null}Object.assign(p,{look:S.def,angle:0,zoom:1,dx:0,dy:0});renderStudio();toast('Photo reset')};
+$('reset').onclick=()=>{const p=photos[cur];if(p.orig){Object.assign(p,{src:p.orig.src,file:p.orig.file,st:null,ai:false});p.orig=null}Object.assign(p,{look:S.def,angle:0,zoom:1,dx:0,dy:0,adj:{}});renderStudio();toast('Photo reset')};
 $('useAll').onclick=()=>{const p=photos[cur];photos.forEach(o=>{if(o===p)return;o.mode=p.mode;o.look=p.look;o.items=p.items.map(r=>({...r}));o.list={...p.list};clampPan(o)});renderThumbs();toast('Copied to all '+photos.length+' photos')};
 let drag=null;const pts=new Map();let pinch=null;
 function hitTag(p,cx,cy){const r=pv.getBoundingClientRect(),x=(cx-r.left)/r.width,y=(cy-r.top)/r.height,U=S.tag.size/100;let hit=null,best=1e9;
@@ -465,7 +492,7 @@ let idb=null,keepT=0,restoring=true;
 function openDB(){return new Promise(ok=>{try{const r=indexedDB.open('photo-studio',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('files');d.createObjectStore('meta')};r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch(e){ok(null)}})}
 const tx=(st,mode)=>idb.transaction(st,mode).objectStore(st);
 const req=r=>new Promise(ok=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)});
-const STATE=['look','angle','zoom','dx','dy','mode','items','list','ai'];
+const STATE=['look','angle','zoom','dx','dy','mode','items','list','ai','adj'];
 function keep(){if(restoring||!idb)return;clearTimeout(keepT);keepT=setTimeout(async()=>{try{
  for(const p of photos){if(p._kf!==p.file||p._ko!==(p.orig&&p.orig.file)){await req(tx('files','readwrite').put({file:p.file,orig:p.orig?p.orig.file:null},p.id));p._kf=p.file;p._ko=p.orig&&p.orig.file}}
  const keys=await req(tx('files','readonly').getAllKeys())||[],ids=new Set(photos.map(p=>p.id));for(const k of keys)if(!ids.has(k))await req(tx('files','readwrite').delete(k));
