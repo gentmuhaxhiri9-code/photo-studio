@@ -165,6 +165,8 @@ nav svg{width:22px;height:22px}
     <p class="mute" style="margin:0 0 8px" id="keyNote"></p>
     <input type="password" id="gemKey" placeholder="Paste your Gemini key here" autocomplete="off" aria-label="Gemini key">
     <div class="row" style="margin-top:8px"><button id="keySave" class="grow primary">Save key</button><button id="keyDel" class="grow">Remove key</button></div>
+    <label class="lbl" for="gemPad" style="margin-top:0">Zoom out</label>
+    <select id="gemPad"><option value="0">Off (keep the photo as it is)</option><option value="0.07">A little</option><option value="0.13">Medium</option><option value="0.2">A lot</option></select>
     <label class="lbl" for="gemSize">Clean-up quality</label>
     <select id="gemSize"><option value="2K">Sharp (about 5 cents a photo)</option><option value="1K">Smaller (about 3 cents a photo)</option></select>
     <p class="mute" style="margin:8px 0 0">The key is kept only on this phone. Photos you clean up are sent to Google.</p>
@@ -372,18 +374,24 @@ $('gemReset').onclick=()=>{S.gem='';persist();$('gemPrompt').value=GEM_DEF;toast
 /* ---------- automatic Gemini clean-up (paid, key kept only on this phone) ---------- */
 const GEM_MODEL='gemini-nano-banana-2.1';
 const getKey=()=>{try{return localStorage.getItem('ps-gem-key')||''}catch(e){return''}};
-function renderKey(){const k=getKey();$('keyNote').textContent=k?'Key saved (ends in …'+k.slice(-4)+'). "Clean up" now works automatically.':'Paste your Gemini key to clean up photos automatically, many at once.';$('gemKey').value='';$('keyDel').disabled=!k;$('gemSize').value=S.gemSize||'2K'}
+function renderKey(){const k=getKey();$('keyNote').textContent=k?'Key saved (ends in …'+k.slice(-4)+'). "Clean up" now works automatically.':'Paste your Gemini key to clean up photos automatically, many at once.';$('gemKey').value='';$('keyDel').disabled=!k;$('gemSize').value=S.gemSize||'2K';$('gemPad').value=String(padOf())}
 $('keySave').onclick=()=>{const v=$('gemKey').value.trim();if(v.length<20){toast('That does not look like a key');return}try{localStorage.setItem('ps-gem-key',v)}catch(e){}renderKey();toast('Key saved on this phone')};
 $('keyDel').onclick=()=>{try{localStorage.removeItem('ps-gem-key')}catch(e){}renderKey();toast('Key removed')};
 $('gemSize').onchange=e=>{S.gemSize=e.target.value;persist()};
+const padOf=()=>S.gemPad==null?0.13:S.gemPad;
+$('gemPad').onchange=e=>{S.gemPad=+e.target.value;persist()};
 function ratioOf(w,h){const R=['1:1','2:3','3:2','3:4','4:3','4:5','5:4','9:16','16:9'];let best=R[0],d=9;R.forEach(r=>{const[a,b]=r.split(':').map(Number),e=Math.abs(Math.log((a/b)/(w/h)));if(e<d){d=e;best=r}});return best}
-async function b64jpeg(file){const bmp=await decode(file),k=Math.min(1,2048/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);if(bmp.close)bmp.close();
+// Zoom out by adding a plain border (in the rug's own colour) around the photo; Gemini then fills it with rug. The clothes stay untouched.
+async function b64jpeg(file,pad){const bmp=await decode(file),f=1+2*pad,k=Math.min(1,2048/(Math.max(bmp.width,bmp.height)*f)),w=Math.round(bmp.width*k),h=Math.round(bmp.height*k),c=document.createElement('canvas');c.width=Math.round(w*f);c.height=Math.round(h*f);const x=c.getContext('2d');
+ if(pad>0){const e=document.createElement('canvas');e.width=32;e.height=32;const ex=e.getContext('2d',{willReadFrequently:true});ex.drawImage(bmp,0,0,32,32);const d=ex.getImageData(0,0,32,32).data;let r=0,g=0,b=0,n=0;for(let i=0;i<32;i++)for(const[px,py]of[[i,0],[i,31],[0,i],[31,i]]){const o=(py*32+px)*4;r+=d[o];g+=d[o+1];b+=d[o+2];n++}x.fillStyle='rgb('+Math.round(r/n)+','+Math.round(g/n)+','+Math.round(b/n)+')';x.fillRect(0,0,c.width,c.height)}
+ x.drawImage(bmp,Math.round((c.width-w)/2),Math.round((c.height-h)/2),w,h);if(bmp.close)bmp.close();
  const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.92)),u=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});return{data:u.split(',')[1],ratio:ratioOf(c.width,c.height)}}
 async function gemCall(key,body){let last=null;for(const ver of['v1','v1beta']){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),150000);
  try{const r=await fetch('https://generativelanguage.googleapis.com/'+ver+'/models/'+GEM_MODEL+':generateContent',{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:ac.signal});
   if(r.ok)return await r.json();last={status:r.status,text:await r.text().catch(()=>'')};if(r.status!==404&&r.status!==400)break}finally{clearTimeout(to)}}
  const e=new Error('gemini');e.info=last;throw e}
-async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,img=await b64jpeg(src),t=(S.gem||'').trim()||GEM_DEF;
+async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,pad=padOf(),img=await b64jpeg(src,pad),t0=(S.gem||'').trim()||GEM_DEF;
+ const t=pad>0?'IMPORTANT FIRST STEP: this photo has a plain flat-colour border added around all four edges. Seamlessly fill that whole border with matching white fluffy rug, continuing the rug texture and light, so it looks like one natural photo taken from further away. Keep the clothes at their current size and position in the frame: do not enlarge, crop or move them to fill the space.'+String.fromCharCode(10,10)+t0:t0;
  const body={contents:[{parts:[{text:t},{inline_data:{mime_type:'image/jpeg',data:img.data}}]}],generationConfig:{responseModalities:['IMAGE'],imageConfig:{aspectRatio:img.ratio,imageSize:S.gemSize||'2K'}}};
  let j;try{j=await gemCall(key,body)}catch(e){if(e.info&&e.info.status===429){await new Promise(r=>setTimeout(r,20000));j=await gemCall(key,body)}else throw e}
  const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[],im=parts.filter(x=>!x.thought).map(x=>x.inlineData||x.inline_data).filter(Boolean).pop();
