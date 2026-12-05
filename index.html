@@ -277,9 +277,9 @@ function adjust(ctx,W,H,L){const im=ctx.getImageData(0,0,W,H),d=im.data;const g=
  const k=L.sh/100*.9;if(k>0){const o=new Uint8ClampedArray(d),R=W*4;for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*R+x*4;for(let ch=0;ch<3;ch++){const j=i+ch;d[j]=o[j]*(1+4*k)-k*(o[j-4]+o[j+4]+o[j-R]+o[j+R])}}}
  ctx.putImageData(im,0,0)}
 /* Lightroom-style sliders for one photo, applied after the look. Each runs -100..100, 0 = no change. */
-const ADJ=[['exp','Exposure'],['con','Contrast'],['hi','Highlights'],['sha','Shadows'],['whi','Whites'],['bla','Blacks'],['temp','Warmth'],['tint','Tint'],['vib','Vibrance'],['sat','Saturation']];
+const ADJ=[['exp','Exposure'],['con','Contrast'],['sat','Saturation']];
 const sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
-function edits(ctx,W,H,a){if(!a||ADJ.every(([k])=>!a[k]))return;const v=k=>(a[k]||0)/100,im=ctx.getImageData(0,0,W,H),d=im.data,T=new Float32Array(256);
+function edits(ctx,W,H,a){if(!a||ADJ.every(([k])=>!a[k]))return;const v=k=>ADJ.some(x=>x[0]===k)?(a[k]||0)/100:0,im=ctx.getImageData(0,0,W,H),d=im.data,T=new Float32Array(256);
  for(let i=0;i<256;i++){let x=i/255*Math.pow(2,v('exp'));x=(x-.5)*(1+v('con')*.6)+.5;x=Math.max(0,Math.min(1.2,x));
   x+=v('hi')*.22*sm(.45,1,x);x+=v('sha')*.22*(1-sm(0,.55,x));x+=v('whi')*.12*sm(.7,1,x);x+=v('bla')*.12*(1-sm(0,.3,x));T[i]=Math.max(0,Math.min(1,x))*255}
  const oR=v('temp')*30+v('tint')*10,oG=-v('tint')*22,oB=-v('temp')*30+v('tint')*10,sa=v('sat'),vi=v('vib');
