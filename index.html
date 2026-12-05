@@ -192,6 +192,7 @@ nav svg{width:22px;height:22px}
   <input type="text" id="logoText" maxlength="20" placeholder="Your shop name, for example ALDA" aria-label="Shop logo text">
   <label class="check" style="border:0"><input type="checkbox" id="logoOn"><span>Add the logo to new photos (you can turn it off for any photo in Studio)</span></label>
   <p class="mute" style="margin-top:0">Small, dark letters with a thin white outline at the bottom centre, so it shows on light and dark clothes.</p>
+  <label class="check" style="border:0;padding-top:0"><input type="checkbox" id="logoTag"><span>Also put the logo on the price tag, under the price</span></label>
   <h2>Saved photo quality</h2>
   <label class="check" style="border:0;padding-top:0"><input type="checkbox" id="closeOn"><span>Also save a square close-up of each photo (zoomed in on the clothes, no price tag)</span></label>
   <select id="outW"><option value="best">Best quality (keeps all the detail)</option><option value="1080">Smaller file (1080 wide)</option></select>
@@ -293,7 +294,8 @@ function drawLogo(ctx,w,h,text){const t=text.trim().toUpperCase(),f=w*.0412,sp=f
  ctx.fillStyle='rgba(255,255,255,.85)';[[x0-gap-L],[x0+tot+gap]].forEach(([x])=>ctx.fillRect(x-ow,ly-lw/2-ow,L+2*ow,lw+2*ow));ctx.fillStyle='#1D1A17';[[x0-gap-L],[x0+tot+gap]].forEach(([x])=>ctx.fillRect(x,ly-lw/2,L,lw));
  ctx.lineJoin='round';ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=w*.0047;let x=x0;[...t].forEach((c,i)=>{ctx.strokeText(c,x,y);x+=ws[i]+sp});x=x0;ctx.fillStyle='#1D1A17';[...t].forEach((c,i)=>{ctx.fillText(c,x,y);x+=ws[i]+sp});ctx.restore()}
 const fmtP=t=>{t=String(t||'').trim();if(!t)return'';return/[€$£]|lek|chf/i.test(t)?t:t.replace(',','.')+'€'};
-function tagBox(kind,n){return kind==='each'?{w:62,h:80,st:18}:kind==='list'?{w:112,h:30+n*31,st:22}:{w:76,h:98,st:22}}
+const tagLogo=()=>!!(S.logo&&S.logo.text&&S.logo.text.trim()&&S.logo.tag!==false);
+function tagBox(kind,n){const B=kind==='each'?{w:62,h:80,st:18}:kind==='list'?{w:112,h:30+n*31,st:22}:{w:76,h:98,st:22};if(tagLogo())B.h+=kind==='each'?12:15;return B}
 function spaced(ctx,t,x,y,sp){const ws=[...t].map(c=>ctx.measureText(c).width),tot=ws.reduce((a,b)=>a+b,0)+sp*(ws.length-1);let cx=x-tot/2;ctx.textAlign='left';[...t].forEach((c,i)=>{ctx.fillText(c,cx,y);cx+=ws[i]+sp});ctx.textAlign='center';return tot}
 function fitFont(ctx,t,w,px,weight,fam,spEm){let f=px;for(;f>3;f-=.25){ctx.font=weight+' '+f+'px '+fam;const tw=[...t].reduce((a,c)=>a+ctx.measureText(c).width,0)+f*spEm*(t.length-1);if(tw<=w)break}return f}
 function drawTag(ctx,cx,cy,kind,rows,U,rot){const C=COLORS[S.tag.color]||COLORS.cream,B=tagBox(kind,rows.length),w=B.w*U,h=B.h*U,st=B.st*U;
@@ -304,6 +306,7 @@ function drawTag(ctx,cx,cy,kind,rows,U,rot){const C=COLORS[S.tag.color]||COLORS.
  ctx.textAlign='center';ctx.textBaseline='alphabetic';const nameFam='Montserrat,sans-serif',priceFam='Cinzel,Georgia,serif',inner=w-12*U;
  const one=(r,y,np,pp)=>{const nm=String(r.name||'').toUpperCase(),pr=fmtP(r.price);let yy=y;if(nm){const f=fitFont(ctx,nm,inner,np*U,'600',nameFam,.2);ctx.fillStyle=C.name;spaced(ctx,nm,0,yy+f,f*.2);yy+=f+(kind==='list'?4:10)*U}if(pr){const f=fitFont(ctx,pr,inner,pp*U,'600',priceFam,0);ctx.fillStyle=C.price;ctx.fillText(pr,0,yy+f*.78);yy+=f*.8}return yy};
  if(kind==='list'){let y=hy+10*U;rows.forEach(r=>{y=one(r,y,6.5,15)+9*U})}else one(rows[0]||{},hy+(kind==='each'?12:14)*U,kind==='each'?6:7,kind==='each'?16:21);
+ if(tagLogo()){const k=kind==='each'?.8:1,f=8.5*k*U,t=S.logo.text.trim().toUpperCase(),y=T+h-10*k*U;ctx.font='600 '+f+'px Cinzel,Georgia,serif';ctx.fillStyle=C.price;const tw=spaced(ctx,t,0,y,f*.42),Lw=7*k*U,g=4*k*U,ly=y-f*.36;ctx.fillRect(-tw/2-g-Lw,ly-.4*U,Lw,.8*U);ctx.fillRect(tw/2+g,ly-.4*U,Lw,.8*U)}
  ctx.restore()}
 function tags(p){if(p.mode==='none')return[];const it=p.items.filter(r=>r.name||r.price);if(p.mode==='one')return[{kind:'one',rows:[p.items[0]||{}],x:p.items[0]?.x??.78,y:p.items[0]?.y??.8,rot:-7,ref:p.items[0]}];
  if(p.mode==='list')return it.length?[{kind:'list',rows:it,x:p.list.x,y:p.list.y,rot:-5,ref:p.list}]:[];
@@ -466,10 +469,11 @@ const tagPv=$('tagPv');
 function drawTagPv(){const W=Math.min(800,Math.round((tagPv.parentElement.clientWidth||340)*(devicePixelRatio||1))),H=Math.round(W*.62);tagPv.width=W;tagPv.height=H;const c=tagPv.getContext('2d');const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#E4E2DE');g.addColorStop(1,'#CFCCC7');c.fillStyle=g;c.fillRect(0,0,W,H);const U=W/360*S.tag.size/100*.9;
  drawTag(c,W*.2,H*.55,'one',[{name:'Pantolla',price:'16.99'}],U,-7);drawTag(c,W*.5,H*.55,'each',[{name:'Rripi',price:'4.99'}],U,5);drawTag(c,W*.8,H*.52,'list',[{name:'Këmishë',price:'14.99'},{name:'Pantolla',price:'19.99'}],U,-5)}
 $('logoOne').onchange=e=>{photos[cur].logo=e.target.checked;draw()};
-$('logoText').oninput=e=>{S.logo.text=e.target.value;persist();draw()};
+$('logoText').oninput=e=>{S.logo.text=e.target.value;persist();draw();drawTagPv()};
 $('logoOn').onchange=e=>{S.logo.on=e.target.checked;persist();draw()};
+$('logoTag').onchange=e=>{S.logo.tag=e.target.checked;persist();draw();drawTagPv()};
 $('closeOn').onchange=e=>{S.close=e.target.checked;persist()};
-function renderLabels(){$('closeOn').checked=S.close!==false;$('logoText').value=S.logo.text||'';$('logoOn').checked=!!S.logo.on;chipRow($('tagColors'),Object.entries(COLORS).map(([k,v])=>[k,v.label]),S.tag.color,v=>{S.tag.color=v;persist();renderLabels();draw()});$('tagSize').value=S.tag.size;$('tagSizeO').textContent=S.tag.size+'%';$('tagTilt').checked=S.tag.tilt;$('outW').value=String(S.outW);drawTagPv()}
+function renderLabels(){$('closeOn').checked=S.close!==false;$('logoText').value=S.logo.text||'';$('logoOn').checked=!!S.logo.on;$('logoTag').checked=S.logo.tag!==false;chipRow($('tagColors'),Object.entries(COLORS).map(([k,v])=>[k,v.label]),S.tag.color,v=>{S.tag.color=v;persist();renderLabels();draw()});$('tagSize').value=S.tag.size;$('tagSizeO').textContent=S.tag.size+'%';$('tagTilt').checked=S.tag.tilt;$('outW').value=String(S.outW);drawTagPv()}
 $('tagSize').oninput=e=>{S.tag.size=+e.target.value;$('tagSizeO').textContent=S.tag.size+'%';persist();drawTagPv();draw()};
 $('tagTilt').onchange=e=>{S.tag.tilt=e.target.checked;persist();drawTagPv();draw()};
 $('outW').onchange=e=>{S.outW=e.target.value==='best'?'best':1080;persist()};
