@@ -87,7 +87,7 @@ nav svg{width:22px;height:22px}
 .check:last-child{border-bottom:0}
 .check input{width:22px;height:22px;margin-top:1px;accent-color:var(--gold);flex:none}
 .toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--btn);color:var(--btnink);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
-.toast.on{opacity:1}
+.toast.on{opacity:1}.toast.undo{pointer-events:auto}.toast button{margin-left:12px;background:none;border:0;color:inherit;font:600 14px Montserrat,sans-serif;text-decoration:underline;padding:4px}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px;z-index:5}
 .sheet.on{display:flex}
 .sheet img{max-width:100%;max-height:72vh;border-radius:8px}
@@ -258,12 +258,13 @@ const SLIDERS=[['b','Brightness',85,140],['c','Contrast',85,130],['s','Colour',7
 const MODES=[['none','No tag'],['one','One tag'],['each','Tag per item'],['list','List tag']];
 const HINTS={none:'No price on the photo. Write it in the caption.',one:'Drag the tag on the photo to place it.',each:'One tag for each item. Drag each tag next to its item.',list:'One tag listing every item. Drag it to an empty corner.'};
 const SPOTS=[[.24,.22],[.76,.26],[.26,.72],[.76,.74]];
-const CHECKS=['No mirror, nothing else in the corners','Hangers off, tags tucked inside','Everything steamed or smoothed flat','Same background as always (grey floor)','Props placed: shoes, bag, sunglasses, magazine','Phone flat, straight above the clothes','Every item fully inside the frame','Daylight from a window, no flash, lamps off'];
+const CHECKS=['No mirror, nothing else in the corners','Hangers off, tags tucked inside','Everything steamed or smoothed flat','Same background as always (white fluffy rug)','Props placed: shoes, bag, sunglasses, magazine','Phone flat, straight above the clothes','Every item fully inside the frame','Daylight from a window, no flash, lamps off'];
 let S=JSON.parse(JSON.stringify(DEF)),photos=[],cur=-1,before=false,lookSel='ana',db=null,uid=null,dl=null,saveT=0;
 try{const l=JSON.parse(localStorage.getItem('ps-settings')||'null');if(l&&l.looks)S=Object.assign(S,l)}catch(e){}
 const migrate=()=>{if(!S.v2){S.outW='best';S.v2=1}S.looks.forEach(l=>{if(l.name==='Ana bright')l.name='Bright'});if(!Array.isArray(S.names))S.names=[];if(!S.v4){S.v4=1;S.looks=S.looks.filter(l=>!l.auto);delete S.refs;if(!S.looks.some(l=>l.id==='orig'))S.looks.push({...DEF.looks.find(l=>l.id==='orig')});if(!S.looks.find(l=>l.id===S.def))S.def=S.looks[0].id}if(!S.logo)S.logo={text:'',on:true};if(!S.v5){S.v5=1;const o=S.looks.find(l=>l.id==='orig')||{...DEF.looks[0]};S.looks=[o,...S.looks.filter(l=>l.id!=='orig')];S.def='orig'}};migrate();
 const look=id=>S.looks.find(l=>l.id===id)||S.looks[0];
-const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.remove('undo');e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
+function toastUndo(t,fn){const e=$('toast');e.textContent=t;const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{e.classList.remove('on','undo');fn()};e.append(b);e.classList.add('on','undo');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on','undo'),6000)}
 function persist(){try{localStorage.setItem('ps-settings',JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(async()=>{if(db&&uid){try{await db.doc('data/users/'+uid+'/settings').set(JSON.parse(JSON.stringify(S)))}catch(e){}}},900)}
 (async()=>{if(typeof claude==='undefined')return;try{const u=await claude.use('user');uid=u?await u.id():null;db=await claude.use('db');if(db&&uid){const s=await db.doc('data/users/'+uid+'/settings').get();if(s.exists){const d=s.data();if(d&&Array.isArray(d.looks)&&d.looks.length){S=Object.assign(JSON.parse(JSON.stringify(DEF)),JSON.parse(JSON.stringify(d)));migrate();renderAll()}}}}catch(e){}})();
 (async()=>{if(typeof claude==='undefined')return;try{dl=await claude.use('downloads')}catch(e){dl=null}})();
@@ -311,7 +312,7 @@ function drawTag(ctx,cx,cy,kind,rows,U,rot){const C=COLORS[S.tag.color]||COLORS.
 function tags(p){if(p.mode==='none')return[];const it=p.items.filter(r=>r.name||r.price);if(p.mode==='one')return[{kind:'one',rows:[p.items[0]||{}],x:p.items[0]?.x??.78,y:p.items[0]?.y??.8,rot:-7,ref:p.items[0]}];
  if(p.mode==='list')return it.length?[{kind:'list',rows:it,x:p.list.x,y:p.list.y,rot:-5,ref:p.list}]:[];
  return p.items.map((r,i)=>(r.name||r.price)?{kind:'each',rows:[r],x:r.x,y:r.y,rot:[-7,5,-4,6][i%4],ref:r}:null).filter(Boolean)}
-function render(cv,p,W,opt={}){const src=opt.src||(opt.before&&p.orig?p.orig.src:p.src),q={...p,src};const[w,h]=dims(q,W);cv.width=w;cv.height=h;const ctx=cv.getContext('2d',{willReadFrequently:true});const G=geo(q,w,h);
+function render(cv,p,W,opt={}){const src=opt.src||(opt.before&&p.orig&&p.orig.src)||p.src,q={...p,src};const[w,h]=dims(q,W);cv.width=w;cv.height=h;const ctx=cv.getContext('2d',{willReadFrequently:true});const G=geo(q,w,h);
  ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(w/2+p.dx*w,h/2+p.dy*h);ctx.rotate(G.a);ctx.scale(G.s,G.s);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(src,-src.width/2,-src.height/2);ctx.restore();
  if(opt.before)return;adjust(ctx,w,h,look(p.look));edits(ctx,w,h,p.adj);if(opt.bare)return;if(logoOn(p))drawLogo(ctx,w,h,S.logo.text);const U=w/360*S.tag.size/100;tags(p).forEach(t=>{const B=tagBox(t.kind,t.rows.length);drawTag(ctx,t.x*w,t.y*h+B.st*U/2,t.kind,t.rows,U,t.rot)})}
 
@@ -320,11 +321,11 @@ const pv=$('pv');let raf=0;
 function draw(){keep();cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const p=photos[cur];if(!p)return;const W=Math.min(900,Math.round($('stage').clientWidth*(devicePixelRatio||1)));if(W<20)return;render(pv,p,W,{before})})}
 async function decode(f){try{return await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){return await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(f)})}}
 async function loadFile(f){const bmp=await decode(f);
- const M=1800,k=Math.min(1,M/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);if(bmp.close)bmp.close();if(bmp.src)URL.revokeObjectURL(bmp.src);return c}
+ const M=1200,k=Math.min(1,M/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);if(bmp.close)bmp.close();if(bmp.src)URL.revokeObjectURL(bmp.src);return c}
 function newPhoto(src,file){const last=photos[photos.length-1];const items=last?last.items.map(r=>({...r,auto:false,placed:false})):[{name:'',price:'',x:.78,y:.8}];return{id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),src,file,look:S.def,angle:0,zoom:1,dx:0,dy:0,mode:last?last.mode:S.mode,items,list:last?{...last.list}:{x:.76,y:.74}}}
 $('file').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const start=photos.length;let bad=0;if(fs.length)toast('Opening photos…');for(const f of fs){try{photos.push(newPhoto(await loadFile(f),f))}catch(x){bad++}}if(bad)toast(bad+' photo(s) could not be opened');if(photos.length>start){cur=start;renderStudio()}};
 $('pick1').onclick=()=>$('file').click();
-function renderThumbs(){const t=$('thumbs');t.textContent='';photos.forEach((p,i)=>{const b=document.createElement('button');b.setAttribute('aria-label','Photo '+(i+1));if(i===cur)b.setAttribute('aria-current','true');if(p.ai){b.classList.add('ai');b.setAttribute('aria-label','Photo '+(i+1)+', cleaned by Gemini')}const c=document.createElement('canvas');const k=140/Math.max(p.src.width,p.src.height);c.width=p.src.width*k;c.height=p.src.height*k;c.getContext('2d').drawImage(p.src,0,0,c.width,c.height);b.append(c);b.onclick=()=>{cur=i;renderStudio()};const w=document.createElement('div');w.className='th';const x=document.createElement('button');x.className='x';x.textContent='×';x.setAttribute('aria-label','Remove photo '+(i+1));x.onclick=()=>{photos.splice(i,1);if(cur>=i&&cur>0)cur--;cur=Math.min(cur,photos.length-1);renderStudio();toast('Photo removed')};w.append(b);if(i===cur)w.append(x);t.append(w)});const a=document.createElement('button');a.className='add';a.textContent='+';a.setAttribute('aria-label','Add more photos');a.onclick=()=>$('file').click();t.append(a)}
+function renderThumbs(){const t=$('thumbs');t.textContent='';photos.forEach((p,i)=>{const b=document.createElement('button');b.setAttribute('aria-label','Photo '+(i+1));if(i===cur)b.setAttribute('aria-current','true');if(p.ai){b.classList.add('ai');b.setAttribute('aria-label','Photo '+(i+1)+', cleaned by Gemini')}const c=document.createElement('canvas');const k=140/Math.max(p.src.width,p.src.height);c.width=p.src.width*k;c.height=p.src.height*k;c.getContext('2d').drawImage(p.src,0,0,c.width,c.height);b.append(c);b.onclick=()=>{cur=i;renderStudio()};const w=document.createElement('div');w.className='th';const x=document.createElement('button');x.className='x';x.textContent='×';x.setAttribute('aria-label','Remove photo '+(i+1));x.onclick=()=>removeAt(i);w.append(b);if(i===cur)w.append(x);t.append(w)});const a=document.createElement('button');a.className='add';a.textContent='+';a.setAttribute('aria-label','Add more photos');a.onclick=()=>$('file').click();t.append(a)}
 function chipRow(el,list,on,pick){el.textContent='';list.forEach(([v,lab])=>{const b=document.createElement('button');b.className='chip';b.textContent=lab;b.setAttribute('aria-pressed',String(v===on));b.onclick=()=>pick(v);el.append(b)})}
 let lastName=null;
 function remember(v){v=String(v||'').trim();if(!v||v.length>24)return;S.names=[v,...(S.names||[]).filter(x=>x.toLowerCase()!==v.toLowerCase())].slice(0,8);persist()}
@@ -356,9 +357,10 @@ $('adjAll').onclick=()=>{const p=photos[cur],a={...(p.adj||{})};photos.forEach(o
 $('ang').oninput=e=>{const p=photos[cur];p.angle=+e.target.value;$('angO').textContent=(p.angle>0?'+':'')+p.angle+'°';clampPan(p);draw()};
 $('zoom').oninput=e=>{const p=photos[cur];p.zoom=+e.target.value;$('zoomO').textContent=Math.round(p.zoom*100)+'%';clampPan(p);draw()};
 function clampPan(p){const[w,h]=dims(p,360),G=geo(p,w,h);p.dx=Math.max(-G.mx,Math.min(G.mx,p.dx));p.dy=Math.max(-G.my,Math.min(G.my,p.dy))}
-const hold=v=>{before=v;draw()};$('before').addEventListener('pointerdown',e=>{e.preventDefault();hold(true)});$('before').addEventListener('contextmenu',e=>e.preventDefault());$('before').addEventListener('touchstart',e=>e.preventDefault(),{passive:false});$('before').addEventListener('touchend',()=>before&&hold(false));['pointerup','pointerleave','pointercancel'].forEach(ev=>$('before').addEventListener(ev,()=>before&&hold(false)));
-$('remove').onclick=()=>{photos.splice(cur,1);cur=Math.min(cur,photos.length-1);renderStudio();toast('Photo removed')};
-$('reset').onclick=()=>{const p=photos[cur];if(p.orig){Object.assign(p,{src:p.orig.src,file:p.orig.file,st:null,ai:false});p.orig=null}Object.assign(p,{look:S.def,angle:0,zoom:1,dx:0,dy:0,adj:{}});renderStudio();toast('Photo reset')};
+const hold=v=>{before=v;const p=photos[cur];if(p&&p.orig){if(v&&!p.orig.src&&!p.orig.busy){p.orig.busy=1;loadFile(p.orig.file).then(c=>{p.orig.src=c;p.orig.busy=0;if(before)draw();else p.orig.src=null}).catch(()=>{p.orig.busy=0})}if(!v)p.orig.src=null}draw()};$('before').addEventListener('pointerdown',e=>{e.preventDefault();hold(true)});$('before').addEventListener('contextmenu',e=>e.preventDefault());$('before').addEventListener('touchstart',e=>e.preventDefault(),{passive:false});$('before').addEventListener('touchend',()=>before&&hold(false));['pointerup','pointerleave','pointercancel'].forEach(ev=>$('before').addEventListener(ev,()=>before&&hold(false)));
+function removeAt(i){const p=photos[i],was=cur;photos.splice(i,1);if(cur>=i&&cur>0)cur--;cur=Math.min(cur,photos.length-1);renderStudio();toastUndo('Photo removed',()=>{p._kf=p._ko=undefined;photos.splice(Math.min(i,photos.length),0,p);cur=Math.min(i,photos.length-1);renderStudio();toast('Photo is back')})}
+$('remove').onclick=()=>removeAt(cur);
+$('reset').onclick=async()=>{const p=photos[cur];if(p.orig){let src=p.orig.src;if(!src){try{src=await loadFile(p.orig.file)}catch(e){toast('Could not open the original photo');return}}Object.assign(p,{src,file:p.orig.file,st:null,ai:false});p.orig=null}Object.assign(p,{look:S.def,angle:0,zoom:1,dx:0,dy:0,adj:{}});renderStudio();toast('Photo reset')};
 $('useAll').onclick=()=>{const p=photos[cur];photos.forEach(o=>{if(o===p)return;o.mode=p.mode;o.look=p.look;o.items=p.items.map(r=>({...r}));o.list={...p.list};clampPan(o)});renderThumbs();toast('Copied to all '+photos.length+' photos')};
 let drag=null;const pts=new Map();let pinch=null;
 function hitTag(p,cx,cy){const r=pv.getBoundingClientRect(),x=(cx-r.left)/r.width,y=(cy-r.top)/r.height,U=S.tag.size/100;let hit=null,best=1e9;
@@ -402,7 +404,9 @@ function openSheet(files,mode){ready=files;const im=$('sheetImg');if(im.src)URL.
  $('sheetGo').hidden=mode!=='tap';$('sheetGo').textContent=files.length>1?'Save all '+files.length+' photos':'Save photo';$('sheetMsg').textContent=mode==='tap'?(files.length>1?'All '+files.length+' photos are ready.':'Your photo is ready.')+' Tap the button, then choose "Save Image".':'Hold your finger on the photo, then tap "Save to Photos".';$('sheet').classList.add('on')}
 async function run(idx,btn){btn.disabled=true;try{const files=await prepare(idx);const r=await deliver(files);if(r==='ok')toast(files.length>1?files.length+' photos ready':'Photo ready');else if(r==='tap'||r==='sheet')openSheet(files,r)}catch(e){toast('Something went wrong. Try again.')}finally{btn.disabled=false}}
 $('save').onclick=e=>run([cur],e.currentTarget);
-$('saveAll').onclick=e=>run(photos.map((_,i)=>i),e.currentTarget);
+const noPrice=p=>p.mode==='none'||!(p.mode==='one'?p.items.slice(0,1):p.items).some(r=>r&&String(r.price||'').trim());
+function okToSaveAll(){const n=photos.filter(noPrice).length;return!n||confirm((n===1?'1 photo has no price on it.':n+' photos have no price on them.')+' Save all anyway?')}
+$('saveAll').onclick=e=>{if(okToSaveAll())run(photos.map((_,i)=>i),e.currentTarget)};
 $('sheetGo').onclick=async()=>{const r=await deliver(ready);if(r==='ok'){$('sheet').classList.remove('on');toast(ready.length>1?ready.length+' photos ready':'Photo ready')}};
 $('sheetClose').onclick=()=>$('sheet').classList.remove('on');
 
@@ -443,11 +447,11 @@ async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,pad=padOf(),im
  if(!im){const e=new Error('noimage');e.info={status:'noimage'};throw e}
  const bin=atob(im.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const mt=im.mimeType||im.mime_type||'image/png';
  const f=new File([u8],'ai-'+Date.now()+(mt.includes('jpeg')?'.jpg':'.png'),{type:mt});const src2=await loadFile(f);
- if(!p.orig)p.orig={src:p.src,file:p.file};Object.assign(p,{src:src2,file:f,st:null,ai:true,angle:0,zoom:1,dx:0,dy:0});if(S.looks.find(l=>l.id==='orig'))p.look='orig'}
+ if(!p.orig)p.orig={src:null,file:p.file};Object.assign(p,{src:src2,file:f,st:null,ai:true,angle:0,zoom:1,dx:0,dy:0});if(S.looks.find(l=>l.id==='orig'))p.look='orig'}
 const why=e=>{const s=e&&e.info&&e.info.status;return s===400||s===401||s===403?'Your Gemini key is not working. Check it in Looks.':s===429?'Google is busy or your limit is reached. Try again in a minute.':s==='noimage'?'Gemini did not return a photo. Try again.':e&&e.name==='AbortError'?'Gemini took too long. Try again.':'Could not reach Gemini. Check your internet.'};
 let aiBusy=false;
-async function aiRun(idx){const key=getKey();if(!key||aiBusy)return;aiBusy=true;const btns=[$('gem'),$('gemAll')];btns.forEach(b=>b.disabled=true);let done=0,bad=0,err=null;const q=[...idx];
- const work=async()=>{while(q.length){const i=q.shift(),p=photos[i];if(!p)continue;try{await aiClean(p,key)}catch(e){bad++;err=e}done++;toast('Gemini: '+done+' of '+idx.length+' done…');if(i===cur)renderStudio();else renderThumbs()}};
+async function aiRun(idx){const key=getKey();if(!key||aiBusy)return;aiBusy=true;const btns=[$('gem'),$('gemAll')];btns.forEach(b=>b.disabled=true);let done=0,bad=0,err=null;const q=idx.map(i=>photos[i]);
+ const work=async()=>{while(q.length){const p=q.shift();if(!p||!photos.includes(p)){done++;continue}try{await aiClean(p,key)}catch(e){bad++;err=e}done++;toast('Gemini: '+done+' of '+idx.length+' done…');if(!photos.length)continue;if(photos[cur]===p)renderStudio();else renderThumbs()}};
  toast(idx.length>1?'Sending '+idx.length+' photos to Gemini…':'Sending to Gemini…');
  try{await Promise.all([work(),work(),work()].slice(0,Math.min(3,idx.length)))}finally{aiBusy=false;btns.forEach(b=>b.disabled=false);renderStudio()}
  toast(bad?(bad===idx.length?why(err):bad+' photo(s) failed. '+why(err)):(idx.length>1?'All '+idx.length+' photos cleaned':'Photo cleaned. Hold "before" to compare.'))}
@@ -501,7 +505,7 @@ function renderPrices(){const box=$('plist');box.textContent='';
   box.append(row)})}
 $('pricesAll').onclick=()=>show('prices');
 $('pricesDone').onclick=()=>show('studio');
-$('pricesSave').onclick=e=>run(photos.map((_,i)=>i),e.currentTarget);
+$('pricesSave').onclick=e=>{if(okToSaveAll())run(photos.map((_,i)=>i),e.currentTarget)};
 
 /* ---------- checklist ---------- */
 let done=[];try{done=JSON.parse(localStorage.getItem('ps-checks')||'[]')}catch(e){}
@@ -531,7 +535,7 @@ function keep(){if(restoring||!idb)return;clearTimeout(keepT);keepT=setTimeout(a
 async function restore(){idb=await openDB();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
  if(idb){try{const m=await req(tx('meta','readonly').get('batch'));if(m&&m.photos&&m.photos.length&&!photos.length){toast('Bringing back your last batch…');
   for(const st of m.photos){const f=await req(tx('files','readonly').get(st.id));if(!f||!f.file)continue;try{const p=newPhoto(await loadFile(f.file),f.file);p.id=st.id;STATE.forEach(k=>{if(st[k]!=null)p[k]=st[k]});
-   if(f.orig)p.orig={src:await loadFile(f.orig),file:f.orig};p._kf=p.file;p._ko=p.orig&&p.orig.file;photos.push(p)}catch(e){}}
+   if(f.orig)p.orig={src:null,file:f.orig};p._kf=p.file;p._ko=p.orig&&p.orig.file;photos.push(p)}catch(e){}}
   cur=Math.max(0,Math.min(m.cur||0,photos.length-1));if(photos.length){renderStudio();toast(photos.length+' photo'+(photos.length>1?'s':'')+' from your last batch')}}}catch(e){}}
  restoring=false;keep()}
 $('newBatch').onclick=async()=>{if(photos.length&&!confirm('Remove all '+photos.length+' photos from the app and start again? Photos you already saved stay in your Photos app.'))return;photos=[];cur=-1;if(idb){try{await req(tx('files','readwrite').clear());await req(tx('meta','readwrite').delete('batch'))}catch(e){}}renderStudio();toast('Ready for a new batch')};
