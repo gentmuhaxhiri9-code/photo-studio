@@ -53,14 +53,16 @@ input[type=range]{width:100%;accent-color:var(--gold);height:32px}
 .seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .seg button{padding:0 4px;font-size:13px}
 .seg button[aria-pressed=true]{background:var(--goldbg);border-color:var(--gold);font-weight:600}
-.stage{position:relative;border-radius:14px;overflow:hidden;background:#E9E6E1;touch-action:none}
+.stage{position:relative;border-radius:14px;overflow:hidden;background:#E9E6E1;touch-action:pan-y}
 .stage canvas{display:block;width:100%;height:auto}
 .thumbs{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}
 .thumbs button{flex:none;width:56px;height:70px;padding:0;overflow:hidden;border-radius:10px}
 .thumbs button[aria-current=true]{outline:2px solid var(--gold);outline-offset:1px}
 .thumbs canvas{width:100%;height:100%;object-fit:cover;display:block}
 .add{font-size:24px;color:var(--gold)}
-.thumbs button{position:relative}.thumbs button.ai::after{content:'✦';position:absolute;right:3px;bottom:2px;color:#fff;font-size:13px;text-shadow:0 0 3px rgba(0,0,0,.8)}
+.thumbs .th{position:relative;flex:none}
+.thumbs button{position:relative}
+.thumbs .th>button.x{position:absolute;top:3px;right:3px;width:26px;height:26px;min-height:0;padding:0;border-radius:13px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:1}.thumbs button.ai::after{content:'✦';position:absolute;right:3px;bottom:2px;color:#fff;font-size:13px;text-shadow:0 0 3px rgba(0,0,0,.8)}
 .lbl{display:flex;justify-content:space-between;font-size:13px;font-weight:500;margin-top:10px}
 .lbl output{color:var(--mute)}
 .item{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 50px;gap:8px;margin-top:8px}
@@ -81,10 +83,6 @@ nav svg{width:22px;height:22px}
 .sheet.on{display:flex}
 .sheet img{max-width:100%;max-height:72vh;border-radius:8px}
 .sheet p{color:#fff;text-align:center;margin:0;font-size:14px}
-.refs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.refs div{position:relative;width:64px;height:80px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
-.refs img{width:100%;height:100%;object-fit:cover;display:block}
-.refs button{position:absolute;top:3px;right:3px;min-height:0;width:26px;height:26px;padding:0;border-radius:13px;font-size:15px;line-height:1;background:rgba(0,0,0,.6);color:#fff;border:0}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
@@ -110,7 +108,6 @@ nav svg{width:22px;height:22px}
     </div>
     <h2 class="step"><span>2</span>Look and frame</h2>
     <div class="chips" id="lookChips"></div>
-    <p class="mute" id="autoNote" hidden style="margin:6px 0 0"></p>
     <div class="row" style="margin-top:10px"><button id="gem" class="grow">✦ Clean up with Gemini</button><button id="gemAll" class="grow" hidden>✦ Clean up all</button></div>
     <p class="mute" id="gemHint" style="margin:6px 0 0"></p>
     <div class="lbl"><label for="ang">Straighten</label><output id="angO"></output></div>
@@ -134,18 +131,11 @@ nav svg{width:22px;height:22px}
 
 <section id="v-looks" hidden>
   <h1>Looks</h1>
-  <p class="mute" style="margin-top:-6px">A look is a saved set of light and colour. "Bright" gives the clean, bright style. "Auto match" copies the light of photos you love.</p>
+  <p class="mute" style="margin-top:-6px">A look is a saved set of light and colour. "Bright" gives the clean, bright style.</p>
   <div class="chips" id="lookList"></div>
   <div class="card" style="margin-top:12px">
     <label class="lbl" for="lkName" style="margin-top:0">Name</label>
     <input type="text" id="lkName" maxlength="30">
-    <div id="lkAuto" hidden>
-      <h2 style="margin-top:16px">Photos to copy</h2>
-      <p class="mute" style="margin:0">Add 3 to 5 photos you love, taken on the same background you use. Auto match makes each new photo as bright, white and warm as these. It never changes the clothes.</p>
-      <div class="refs" id="refs"></div>
-      <button id="refAdd" style="width:100%">+ Add photos to copy</button>
-      <p class="mute" style="margin:10px 0 0">The sliders below fine-tune every Auto match photo.</p>
-    </div>
     <div id="lkSliders"></div>
     <label class="lbl" for="lkShape">Photo shape</label>
     <select id="lkShape"><option value="3:4">Tall 3:4 (Instagram grid)</option><option value="4:5">Tall 4:5</option><option value="1:1">Square</option><option value="orig">Same as photo</option></select>
@@ -201,7 +191,6 @@ nav svg{width:22px;height:22px}
 </nav>
 
 <input type="file" id="file" accept="image/*" multiple hidden>
-<input type="file" id="refFile" accept="image/*" multiple hidden>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet tips" id="tips" role="dialog" aria-modal="true" aria-labelledby="tipsT">
   <div class="card" style="max-width:420px;width:100%">
@@ -219,9 +208,9 @@ nav svg{width:22px;height:22px}
 const $=id=>document.getElementById(id);
 const DEF={looks:[
  {id:'ana',name:'Bright',b:118,c:104,s:100,w:-3,sh:30,shape:'3:4'},
- {id:'auto',name:'Auto match',auto:true,b:100,c:100,s:100,w:0,sh:30,shape:'3:4'},
  {id:'warm',name:'Warm Christmas',b:110,c:106,s:110,w:8,sh:25,shape:'3:4'},
- {id:'nat',name:'Natural',b:104,c:102,s:100,w:0,sh:20,shape:'3:4'}],
+ {id:'nat',name:'Natural',b:104,c:102,s:100,w:0,sh:20,shape:'3:4'},
+ {id:'orig',name:'No changes',b:100,c:100,s:100,w:0,sh:0,shape:'3:4'}],
  def:'ana',tag:{color:'cream',size:100,tilt:true},outW:'best',mode:'one',names:[],tips:false};
 const GEM_DEF=`Enhance and restyle this clothing flat-lay photograph for a clean, high-end Instagram boutique post while keeping the bright white fluffy rug background and every garment's exact color, pattern, buttons, pockets, and fabric texture completely accurate to the original photo.
 
@@ -241,7 +230,7 @@ const SPOTS=[[.24,.22],[.76,.26],[.26,.72],[.76,.74]];
 const CHECKS=['No mirror, nothing else in the corners','Hangers off, tags tucked inside','Everything steamed or smoothed flat','Same background as always (grey floor)','Props placed: shoes, bag, sunglasses, magazine','Phone flat, straight above the clothes','Every item fully inside the frame','Daylight from a window, no flash, lamps off'];
 let S=JSON.parse(JSON.stringify(DEF)),photos=[],cur=-1,before=false,lookSel='ana',db=null,uid=null,dl=null,saveT=0;
 try{const l=JSON.parse(localStorage.getItem('ps-settings')||'null');if(l&&l.looks)S=Object.assign(S,l)}catch(e){}
-const migrate=()=>{if(!S.v2){S.outW='best';S.v2=1}S.looks.forEach(l=>{if(l.name==='Ana bright')l.name='Bright'});if(!Array.isArray(S.names))S.names=[];if(!Array.isArray(S.refs))S.refs=[];if(!S.v3){S.v3=1;if(!S.looks.some(l=>l.auto))S.looks.splice(1,0,{...DEF.looks.find(l=>l.auto)})}};migrate();
+const migrate=()=>{if(!S.v2){S.outW='best';S.v2=1}S.looks.forEach(l=>{if(l.name==='Ana bright')l.name='Bright'});if(!Array.isArray(S.names))S.names=[];if(!S.v4){S.v4=1;S.looks=S.looks.filter(l=>!l.auto);delete S.refs;if(!S.looks.some(l=>l.id==='orig'))S.looks.push({...DEF.looks.find(l=>l.id==='orig')});if(!S.looks.find(l=>l.id===S.def))S.def=S.looks[0].id}};migrate();
 const look=id=>S.looks.find(l=>l.id===id)||S.looks[0];
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
 function persist(){try{localStorage.setItem('ps-settings',JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(async()=>{if(db&&uid){try{await db.doc('data/users/'+uid+'/settings').set(JSON.parse(JSON.stringify(S)))}catch(e){}}},900)}
@@ -251,22 +240,8 @@ function persist(){try{localStorage.setItem('ps-settings',JSON.stringify(S))}cat
 /* ---------- image pipeline ---------- */
 function dims(p,W){const sh=look(p.look).shape;const r=sh==='4:5'?1.25:sh==='1:1'?1:sh==='orig'?p.src.height/p.src.width:4/3;return[W,Math.round(W*r)]}
 function geo(p,W,H){const a=p.angle*Math.PI/180,c=Math.abs(Math.cos(a)),sn=Math.abs(Math.sin(a)),iw=p.src.width,ih=p.src.height;const s=Math.max((W*c+H*sn)/iw,(W*sn+H*c)/ih)*p.zoom;const bw=s*(iw*c+ih*sn),bh=s*(iw*sn+ih*c);return{a,s,mx:Math.max(0,(bw-W)/2/W),my:Math.max(0,(bh-H)/2/H)}}
-/* Auto match: measure a photo's black point, white point (per colour, so the rug's tint is caught) and how bright the background is,
-   then map them onto the same numbers from the owner's favourite photos. Only light and colour balance change, never the clothes. */
-function stats(img){const k=Math.min(1,240/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height).data;
- const H=[0,1,2,3].map(()=>new Uint32Array(256));let n=0;for(let i=0;i<d.length;i+=4){H[0][d[i]]++;H[1][d[i+1]]++;H[2][d[i+2]]++;H[3][Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2])]++;n++}
- const pc=(h,q)=>{let s=0;const t=q*n;for(let v=0;v<256;v++){s+=h[v];if(s>=t)return v}return 255};
- return{lo:[0,1,2].map(i=>pc(H[i],.01)),hi:[0,1,2].map(i=>pc(H[i],.98)),mid:pc(H[3],.8)}}
-const AUTO_DEF={lo:[14,14,14],hi:[247,246,243],mid:228};
-function target(){const r=S.refs||[];if(!r.length)return AUTO_DEF;const av=f=>r.reduce((a,x)=>a+f(x.st),0)/r.length;return{lo:[0,1,2].map(i=>av(s=>s.lo[i])),hi:[0,1,2].map(i=>av(s=>s.hi[i])),mid:av(s=>s.mid)}}
-function autoLut(p){if(!p.st)p.st=stats(p.src);const s=p.st,t=target();
- // Dark point is shared by all colours (dark clothes would otherwise tint the shadows); colour balance comes only from the bright background.
- const slo=Math.min(...s.lo),tlo=(t.lo[0]+t.lo[1]+t.lo[2])/3;
- const lin=[0,1,2].map(i=>{const lo=Math.min(slo,s.hi[i]-20),k=Math.max(.8,Math.min(1.6,(t.hi[i]-tlo)/Math.max(20,s.hi[i]-lo)));return v=>(v-lo)*k+tlo});
- const m=(lin[0](s.mid)+lin[1](s.mid)+lin[2](s.mid))/3,g=Math.max(.7,Math.min(1.4,Math.log(Math.min(.99,t.mid/255))/Math.log(Math.min(.99,Math.max(.05,m/255)))));
- return[0,1,2].map(i=>{const a=new Float32Array(256);for(let v=0;v<256;v++)a[v]=255*Math.pow(Math.max(0,Math.min(255,lin[i](v)))/255,g);return a})}
-function adjust(ctx,W,H,L,p){const im=ctx.getImageData(0,0,W,H),d=im.data;const g=100/L.b,cf=L.c/100,sf=L.s/100,lut=[new Uint8ClampedArray(256),new Uint8ClampedArray(256),new Uint8ClampedArray(256)],off=[L.w*1.3,L.w*.35,-L.w*1.3];const A=L.auto&&p?autoLut(p):null;
- for(let ch=0;ch<3;ch++)for(let v=0;v<256;v++){let x=255*Math.pow((A?A[ch][v]:v)/255,g);x=(x-128)*cf+128+off[ch];lut[ch][v]=x}
+function adjust(ctx,W,H,L){const im=ctx.getImageData(0,0,W,H),d=im.data;const g=100/L.b,cf=L.c/100,sf=L.s/100,lut=[new Uint8ClampedArray(256),new Uint8ClampedArray(256),new Uint8ClampedArray(256)],off=[L.w*1.3,L.w*.35,-L.w*1.3];
+ for(let ch=0;ch<3;ch++)for(let v=0;v<256;v++){let x=255*Math.pow(v/255,g);x=(x-128)*cf+128+off[ch];lut[ch][v]=x}
  for(let i=0;i<d.length;i+=4){let r=lut[0][d[i]],gg=lut[1][d[i+1]],b=lut[2][d[i+2]];if(sf!==1){const l=.299*r+.587*gg+.114*b;r=l+(r-l)*sf;gg=l+(gg-l)*sf;b=l+(b-l)*sf}d[i]=r;d[i+1]=gg;d[i+2]=b}
  const k=L.sh/100*.9;if(k>0){const o=new Uint8ClampedArray(d),R=W*4;for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*R+x*4;for(let ch=0;ch<3;ch++){const j=i+ch;d[j]=o[j]*(1+4*k)-k*(o[j-4]+o[j+4]+o[j-R]+o[j+R])}}}
  ctx.putImageData(im,0,0)}
@@ -288,7 +263,7 @@ function tags(p){if(p.mode==='none')return[];const it=p.items.filter(r=>r.name||
  return p.items.map((r,i)=>(r.name||r.price)?{kind:'each',rows:[r],x:r.x,y:r.y,rot:[-7,5,-4,6][i%4],ref:r}:null).filter(Boolean)}
 function render(cv,p,W,opt={}){const src=opt.src||(opt.before&&p.orig?p.orig.src:p.src),q={...p,src};const[w,h]=dims(q,W);cv.width=w;cv.height=h;const ctx=cv.getContext('2d',{willReadFrequently:true});const G=geo(q,w,h);
  ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(w/2+p.dx*w,h/2+p.dy*h);ctx.rotate(G.a);ctx.scale(G.s,G.s);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(src,-src.width/2,-src.height/2);ctx.restore();
- if(opt.before)return;adjust(ctx,w,h,look(p.look),p);const U=w/360*S.tag.size/100;tags(p).forEach(t=>{const B=tagBox(t.kind,t.rows.length);drawTag(ctx,t.x*w,t.y*h+B.st*U/2,t.kind,t.rows,U,t.rot)})}
+ if(opt.before)return;adjust(ctx,w,h,look(p.look));const U=w/360*S.tag.size/100;tags(p).forEach(t=>{const B=tagBox(t.kind,t.rows.length);drawTag(ctx,t.x*w,t.y*h+B.st*U/2,t.kind,t.rows,U,t.rot)})}
 
 /* ---------- studio ---------- */
 const pv=$('pv');let raf=0;
@@ -299,7 +274,7 @@ async function loadFile(f){const bmp=await decode(f);
 function newPhoto(src,file){const last=photos[photos.length-1];const items=last?last.items.map(r=>({...r})):[{name:'',price:'',x:.78,y:.8}];return{src,file,look:S.def,angle:0,zoom:1,dx:0,dy:0,mode:last?last.mode:S.mode,items,list:last?{...last.list}:{x:.76,y:.74}}}
 $('file').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const start=photos.length;let bad=0;if(fs.length)toast('Opening photos…');for(const f of fs){try{photos.push(newPhoto(await loadFile(f),f))}catch(x){bad++}}if(bad)toast(bad+' photo(s) could not be opened');if(photos.length>start){cur=start;renderStudio()}};
 $('pick1').onclick=()=>$('file').click();
-function renderThumbs(){const t=$('thumbs');t.textContent='';photos.forEach((p,i)=>{const b=document.createElement('button');b.setAttribute('aria-label','Photo '+(i+1));if(i===cur)b.setAttribute('aria-current','true');if(p.ai){b.classList.add('ai');b.setAttribute('aria-label','Photo '+(i+1)+', cleaned by Gemini')}const c=document.createElement('canvas');const k=140/Math.max(p.src.width,p.src.height);c.width=p.src.width*k;c.height=p.src.height*k;c.getContext('2d').drawImage(p.src,0,0,c.width,c.height);b.append(c);b.onclick=()=>{cur=i;renderStudio()};t.append(b)});const a=document.createElement('button');a.className='add';a.textContent='+';a.setAttribute('aria-label','Add more photos');a.onclick=()=>$('file').click();t.append(a)}
+function renderThumbs(){const t=$('thumbs');t.textContent='';photos.forEach((p,i)=>{const b=document.createElement('button');b.setAttribute('aria-label','Photo '+(i+1));if(i===cur)b.setAttribute('aria-current','true');if(p.ai){b.classList.add('ai');b.setAttribute('aria-label','Photo '+(i+1)+', cleaned by Gemini')}const c=document.createElement('canvas');const k=140/Math.max(p.src.width,p.src.height);c.width=p.src.width*k;c.height=p.src.height*k;c.getContext('2d').drawImage(p.src,0,0,c.width,c.height);b.append(c);b.onclick=()=>{cur=i;renderStudio()};const w=document.createElement('div');w.className='th';const x=document.createElement('button');x.className='x';x.textContent='×';x.setAttribute('aria-label','Remove photo '+(i+1));x.onclick=()=>{photos.splice(i,1);if(cur>=i&&cur>0)cur--;cur=Math.min(cur,photos.length-1);renderStudio();toast('Photo removed')};w.append(b,x);t.append(w)});const a=document.createElement('button');a.className='add';a.textContent='+';a.setAttribute('aria-label','Add more photos');a.onclick=()=>$('file').click();t.append(a)}
 function chipRow(el,list,on,pick){el.textContent='';list.forEach(([v,lab])=>{const b=document.createElement('button');b.className='chip';b.textContent=lab;b.setAttribute('aria-pressed',String(v===on));b.onclick=()=>pick(v);el.append(b)})}
 let lastName=null;
 function remember(v){v=String(v||'').trim();if(!v||v.length>24)return;S.names=[v,...(S.names||[]).filter(x=>x.toLowerCase()!==v.toLowerCase())].slice(0,8);persist()}
@@ -318,7 +293,6 @@ function renderStudio(){const has=photos.length>0;$('empty').hidden=has;$('work'
  chipRow($('lookChips'),S.looks.map(l=>[l.id,l.name]),p.look,v=>{p.look=v;renderStudio()});
  const hk=!!getKey(),left=photos.filter(o=>!o.ai).length;$('gem').textContent=hk?(p.ai?'✦ Clean up again':'✦ Clean up with Gemini'):'✦ Clean up with Gemini';$('gemAll').hidden=!hk||photos.length<2||left<1;$('gemAll').textContent='✦ Clean up all ('+left+')';
  $('gemHint').textContent=hk?(p.ai?'Cleaned by Gemini. Hold "before" to compare with the original, or tap Reset to go back.':'Gemini cleans this photo for you, right here. About '+((S.gemSize||'2K')==='1K'?3:5)+' cents a photo.'):'Copies your prompt and sends this photo to the Gemini app. Paste the prompt there, save Gemini’s photo, then add it here with +.';
- const an=$('autoNote'),nr=S.refs.length;an.hidden=!look(p.look).auto;an.textContent=nr?'Matched to your '+nr+' favourite photo'+(nr>1?'s':'')+'.':'Tip: in Looks, add photos you love. Auto match will copy their light.';
  $('ang').value=p.angle;$('angO').textContent=(p.angle>0?'+':'')+p.angle+'°';$('zoom').value=p.zoom;$('zoomO').textContent=Math.round(p.zoom*100)+'%';
  const sg=$('modes');sg.textContent='';MODES.forEach(([v,l])=>{const b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',String(p.mode===v));b.onclick=()=>{p.mode=v;S.mode=v;persist();if(v==='each')p.items.forEach((r,i)=>{if(i>0&&r.x===p.items[0].x&&r.y===p.items[0].y){r.x=SPOTS[i%4][0];r.y=SPOTS[i%4][1]}});renderStudio()};sg.append(b)});
  $('modeHint').textContent=HINTS[p.mode];renderItems();$('saveAll').hidden=photos.length<2;$('useAll').hidden=photos.length<2;$('count').textContent=photos.length>1?'photo '+(cur+1)+' of '+photos.length:'';$('saveAll').textContent='Save all ('+photos.length+')';draw()}
@@ -330,10 +304,13 @@ $('remove').onclick=()=>{photos.splice(cur,1);cur=Math.min(cur,photos.length-1);
 $('reset').onclick=()=>{const p=photos[cur];if(p.orig){Object.assign(p,{src:p.orig.src,file:p.orig.file,st:null,ai:false});p.orig=null}Object.assign(p,{look:S.def,angle:0,zoom:1,dx:0,dy:0});renderStudio();toast('Photo reset')};
 $('useAll').onclick=()=>{const p=photos[cur];photos.forEach(o=>{if(o===p)return;o.mode=p.mode;o.look=p.look;o.items=p.items.map(r=>({...r}));o.list={...p.list};clampPan(o)});renderThumbs();toast('Copied to all '+photos.length+' photos')};
 let drag=null;const pts=new Map();let pinch=null;
+function hitTag(p,cx,cy){const r=pv.getBoundingClientRect(),x=(cx-r.left)/r.width,y=(cy-r.top)/r.height,U=S.tag.size/100;let hit=null,best=1e9;
+ tags(p).forEach(t=>{const B=tagBox(t.kind,t.rows.length),hw=B.w/360*U/2+.03,hh=B.h/360*U*(r.width/r.height)/2+.03,c=t.y+B.st/360*U*(r.width/r.height)/2;if(Math.abs(x-t.x)<hw&&Math.abs(y-c)<hh){const d=Math.hypot(x-t.x,y-c);if(d<best){best=d;hit=t}}});return hit}
+// One finger on the photo scrolls the page, unless it starts on a price tag or the photo is zoomed in. Two fingers zoom.
+pv.addEventListener('touchstart',e=>{const p=photos[cur];if(!p)return;const t=e.touches[0];if(e.touches.length>1||p.zoom>1.01||hitTag(p,t.clientX,t.clientY))e.preventDefault()},{passive:false});
 pv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});pv.setPointerCapture(e.pointerId);
  if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:photos[cur].zoom};drag=null;return}if(pts.size>2)return;
- const p=photos[cur];if(!p)return;const r=pv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,U=S.tag.size/100;let hit=null,best=1e9;
- tags(p).forEach(t=>{const B=tagBox(t.kind,t.rows.length),hw=B.w/360*U/2+.03,hh=B.h/360*U*(r.width/r.height)/2+.03,cy=t.y+B.st/360*U*(r.width/r.height)/2;if(Math.abs(x-t.x)<hw&&Math.abs(y-cy)<hh){const d=Math.hypot(x-t.x,y-cy);if(d<best){best=d;hit=t}}});
+ const p=photos[cur];if(!p)return;const r=pv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,hit=hitTag(p,e.clientX,e.clientY);
  drag={t:hit,x,y,ox:hit?hit.ref.x:p.dx,oy:hit?hit.ref.y:p.dy}});
 pv.addEventListener('pointermove',e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pinch&&pts.size===2){const[a,b]=[...pts.values()],p=photos[cur];p.zoom=Math.max(1,Math.min(3,pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));$('zoom').value=p.zoom;$('zoomO').textContent=Math.round(p.zoom*100)+'%';clampPan(p);draw();return}
@@ -367,8 +344,8 @@ function renderLooks(){if(!S.looks.find(l=>l.id===lookSel))lookSel=S.looks[0].id
  $('lkName').value=L.name;$('lkShape').value=L.shape;const sl=$('lkSliders');sl.textContent='';
  SLIDERS.forEach(([k,lab,mn,mx])=>{const lb=document.createElement('div');lb.className='lbl';const t=document.createElement('label');t.htmlFor='lk-'+k;t.textContent=lab;const o=document.createElement('output');const show=()=>o.textContent=k==='w'?(L.w>0?'warmer +'+L.w:L.w<0?'cooler '+L.w:'neutral'):k==='sh'?L.sh:(L[k]-100>0?'+':'')+(L[k]-100);show();lb.append(t,o);
   const r=document.createElement('input');r.type='range';r.id='lk-'+k;r.min=mn;r.max=mx;r.step=1;r.value=L[k];r.oninput=()=>{L[k]=+r.value;show();persist();draw()};sl.append(lb,r)});
- $('lkNote').textContent=L.id===S.def?'New photos start with this look.':'';$('lkDel').disabled=S.looks.length<2||(L.auto&&S.looks.filter(l=>l.auto).length<2);$('lkDefault').disabled=L.id===S.def;
- $('lkAuto').hidden=!L.auto;if(L.auto)renderRefs();$('gemPrompt').value=S.gem||GEM_DEF;renderKey()}
+ $('lkNote').textContent=L.id===S.def?'New photos start with this look.':'';$('lkDel').disabled=S.looks.length<2;$('lkDefault').disabled=L.id===S.def;
+ $('gemPrompt').value=S.gem||GEM_DEF;renderKey()}
 $('gemPrompt').oninput=e=>{S.gem=e.target.value.trim()===GEM_DEF.trim()?'':e.target.value;persist()};
 $('gemReset').onclick=()=>{S.gem='';persist();$('gemPrompt').value=GEM_DEF;toast('Original prompt restored')};
 /* ---------- automatic Gemini clean-up (paid, key kept only on this phone) ---------- */
@@ -398,7 +375,7 @@ async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,pad=padOf(),im
  if(!im){const e=new Error('noimage');e.info={status:'noimage'};throw e}
  const bin=atob(im.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const mt=im.mimeType||im.mime_type||'image/png';
  const f=new File([u8],'ai-'+Date.now()+(mt.includes('jpeg')?'.jpg':'.png'),{type:mt});const src2=await loadFile(f);
- if(!p.orig)p.orig={src:p.src,file:p.file};Object.assign(p,{src:src2,file:f,st:null,ai:true,angle:0,zoom:1,dx:0,dy:0});if(S.looks.find(l=>l.id==='nat'))p.look='nat'}
+ if(!p.orig)p.orig={src:p.src,file:p.file};Object.assign(p,{src:src2,file:f,st:null,ai:true,angle:0,zoom:1,dx:0,dy:0});if(S.looks.find(l=>l.id==='orig'))p.look='orig'}
 const why=e=>{const s=e&&e.info&&e.info.status;return s===400||s===401||s===403?'Your Gemini key is not working. Check it in Looks.':s===429?'Google is busy or your limit is reached. Try again in a minute.':s==='noimage'?'Gemini did not return a photo. Try again.':e&&e.name==='AbortError'?'Gemini took too long. Try again.':'Could not reach Gemini. Check your internet.'};
 let aiBusy=false;
 async function aiRun(idx){const key=getKey();if(!key||aiBusy)return;aiBusy=true;const btns=[$('gem'),$('gemAll')];btns.forEach(b=>b.disabled=true);let done=0,bad=0,err=null;const q=[...idx];
@@ -413,12 +390,6 @@ $('gem').onclick=async()=>{const p=photos[cur];if(!p)return;if(getKey()){aiRun([
  const files=p.file?[p.file]:[];
  if(files.length&&navigator.canShare&&navigator.share&&navigator.canShare({files})){toast('Prompt copied. Choose Gemini, then paste.');try{await navigator.share({files})}catch(e){if(e&&e.name!=='AbortError')toast('Could not open the share menu. Try again.')}}
  else toast(copied?'Prompt copied. Open Gemini, add this photo and paste.':'Open Gemini and add this photo.')};
-function renderRefs(){const b=$('refs');b.textContent='';S.refs.forEach((r,i)=>{const d=document.createElement('div');const im=document.createElement('img');im.src=r.t;im.alt='Photo to copy '+(i+1);const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Remove this photo');x.onclick=()=>{S.refs.splice(i,1);persist();renderRefs();draw()};d.append(im,x);b.append(d)});
- $('refAdd').textContent=S.refs.length?'+ Add more':'+ Add photos to copy';$('refAdd').hidden=S.refs.length>=8}
-$('refAdd').onclick=()=>$('refFile').click();
-$('refFile').onchange=async e=>{const fs=[...e.target.files].slice(0,8-S.refs.length);e.target.value='';if(!fs.length)return;toast('Learning the look…');let bad=0;
- for(const f of fs){try{const bmp=await decode(f);const st=stats(bmp),k=160/Math.max(bmp.width,bmp.height),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);if(bmp.close)bmp.close();if(bmp.src)URL.revokeObjectURL(bmp.src);S.refs.push({t:c.toDataURL('image/jpeg',.7),st})}catch(x){bad++}}
- persist();renderRefs();draw();toast(bad?bad+' photo(s) could not be opened':'Auto match learned from '+S.refs.length+' photo'+(S.refs.length>1?'s':''))};
 $('lkName').oninput=e=>{look(lookSel).name=e.target.value||'Look';persist();chipRow($('lookList'),S.looks.map(l=>[l.id,l.name+(l.id===S.def?' ★':'')]),lookSel,v=>{lookSel=v;renderLooks()})};
 $('lkShape').onchange=e=>{look(lookSel).shape=e.target.value;persist();photos.forEach(clampPan);draw()};
 $('lkDefault').onclick=()=>{S.def=lookSel;persist();renderLooks();toast('New photos will use this look')};
