@@ -193,6 +193,7 @@ nav svg{width:22px;height:22px}
   <label class="check" style="border:0"><input type="checkbox" id="logoOn"><span>Add the logo to new photos (you can turn it off for any photo in Studio)</span></label>
   <p class="mute" style="margin-top:0">Small, dark letters with a thin white outline at the bottom centre, so it shows on light and dark clothes.</p>
   <h2>Saved photo quality</h2>
+  <label class="check" style="border:0;padding-top:0"><input type="checkbox" id="closeOn"><span>Also save a square close-up of each photo (zoomed in on the clothes, no price tag)</span></label>
   <select id="outW"><option value="best">Best quality (keeps all the detail)</option><option value="1080">Smaller file (1080 wide)</option></select>
   <p class="mute">Best quality saves each photo as sharp as your camera took it (up to 2160 wide). Instagram shrinks every photo itself, so starting from the sharpest copy loses the least.</p>
 </section>
@@ -309,7 +310,7 @@ function tags(p){if(p.mode==='none')return[];const it=p.items.filter(r=>r.name||
  return p.items.map((r,i)=>(r.name||r.price)?{kind:'each',rows:[r],x:r.x,y:r.y,rot:[-7,5,-4,6][i%4],ref:r}:null).filter(Boolean)}
 function render(cv,p,W,opt={}){const src=opt.src||(opt.before&&p.orig?p.orig.src:p.src),q={...p,src};const[w,h]=dims(q,W);cv.width=w;cv.height=h;const ctx=cv.getContext('2d',{willReadFrequently:true});const G=geo(q,w,h);
  ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(w/2+p.dx*w,h/2+p.dy*h);ctx.rotate(G.a);ctx.scale(G.s,G.s);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(src,-src.width/2,-src.height/2);ctx.restore();
- if(opt.before)return;adjust(ctx,w,h,look(p.look));edits(ctx,w,h,p.adj);if(logoOn(p))drawLogo(ctx,w,h,S.logo.text);const U=w/360*S.tag.size/100;tags(p).forEach(t=>{const B=tagBox(t.kind,t.rows.length);drawTag(ctx,t.x*w,t.y*h+B.st*U/2,t.kind,t.rows,U,t.rot)})}
+ if(opt.before)return;adjust(ctx,w,h,look(p.look));edits(ctx,w,h,p.adj);if(opt.bare)return;if(logoOn(p))drawLogo(ctx,w,h,S.logo.text);const U=w/360*S.tag.size/100;tags(p).forEach(t=>{const B=tagBox(t.kind,t.rows.length);drawTag(ctx,t.x*w,t.y*h+B.st*U/2,t.kind,t.rows,U,t.rot)})}
 
 /* ---------- studio ---------- */
 const pv=$('pv');let raf=0;
@@ -373,11 +374,22 @@ pv.addEventListener('pointermove',e=>{if(pts.has(e.pointerId))pts.set(e.pointerI
 async function blobOf(p){let full=null;try{full=await decode(p.file)}catch(e){}const src=full||p.src;
  const q={...p,src},h0=dims(q,1000)[1],s1=geo(q,1000,h0).s,native=Math.round(1000/s1);
  const W=S.outW==='best'?Math.max(1080,Math.min(2160,native)):1080;const c=document.createElement('canvas');render(c,p,W,{src});
+ const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.95));c.width=c.height=1;let cb=null;
+ if(S.close!==false){try{cb=await closeUp(p,src,W)}catch(e){}}
  if(full){if(full.close)full.close();if(full.src)URL.revokeObjectURL(full.src)}
- const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.95));c.width=c.height=1;return b}
+ return[b,cb]}
+// Square close-up: find where the clothes are (anything darker or more colourful than the rug), then crop a square around them, zoomed in a little.
+function clothesBox(p){const c=document.createElement('canvas');render(c,p,200,{before:true});const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,xs=[],ys=[];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const o=(y*w+x)*4,r=d[o],g=d[o+1],b=d[o+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=.299*r+.587*g+.114*b;if(l<185||(mx>0&&(mx-mn)/mx>.18)){xs.push(x/w);ys.push(y/h)}}
+ if(xs.length<50)return{x0:.1,y0:.1,x1:.9,y1:.9};const pc=(a,q)=>{a.sort((m,n)=>m-n);return a[Math.floor(q*(a.length-1))]};return{x0:pc(xs,.01),x1:pc(xs,.99),y0:pc(ys,.01),y1:pc(ys,.99)}}
+async function closeUp(p,src,W){const c=document.createElement('canvas');render(c,p,W,{src,bare:true});const w=c.width,h=c.height,B=clothesBox(p);
+ const cx=(B.x0+B.x1)/2*w,cy=(B.y0+B.y1)/2*h;let side=Math.max((B.x1-B.x0)*w,(B.y1-B.y0)*h)*1.08/1.25;side=Math.min(side,w,h);
+ const l=Math.min(Math.max(cx-side/2,0),w-side),t=Math.min(Math.max(cy-side/2,0),h-side),o=document.createElement('canvas'),S2=Math.round(Math.max(1080,Math.min(2160,side)));o.width=o.height=S2;
+ const x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,l,t,side,side,0,0,S2,S2);c.width=c.height=1;if(logoOn(p))drawLogo(x,S2,S2,S.logo.text);
+ const b=await new Promise(ok=>o.toBlob(ok,'image/jpeg',.95));o.width=o.height=1;return b}
 let ready=[];
 const fname=i=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return'photo-'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes())+'-'+(i+1)+'.jpg'};
-async function prepare(idx){const out=[];for(let k=0;k<idx.length;k++){toast(idx.length>1?'Preparing photo '+(k+1)+' of '+idx.length+'…':'Preparing photo…');const b=await blobOf(photos[idx[k]]);out.push(new File([b],fname(idx[k]),{type:'image/jpeg'}))}return out}
+async function prepare(idx){const out=[];for(let k=0;k<idx.length;k++){toast(idx.length>1?'Preparing photo '+(k+1)+' of '+idx.length+'…':'Preparing photo…');const[b,cb]=await blobOf(photos[idx[k]]);out.push(new File([b],fname(idx[k]),{type:'image/jpeg'}));if(cb)out.push(new File([cb],fname(idx[k]).replace('.jpg','-closeup.jpg'),{type:'image/jpeg'}))}return out}
 async function deliver(files){
  if(navigator.canShare&&navigator.share&&navigator.canShare({files})){try{await navigator.share({files});return'ok'}catch(e){return e&&e.name==='AbortError'?'cancel':'tap'}}
  if(dl){let n=0;for(const f of files){try{await dl.save({filename:f.name,data:f});n++}catch(e){break}}return n?'ok':'sheet'}
@@ -456,7 +468,8 @@ function drawTagPv(){const W=Math.min(800,Math.round((tagPv.parentElement.client
 $('logoOne').onchange=e=>{photos[cur].logo=e.target.checked;draw()};
 $('logoText').oninput=e=>{S.logo.text=e.target.value;persist();draw()};
 $('logoOn').onchange=e=>{S.logo.on=e.target.checked;persist();draw()};
-function renderLabels(){$('logoText').value=S.logo.text||'';$('logoOn').checked=!!S.logo.on;chipRow($('tagColors'),Object.entries(COLORS).map(([k,v])=>[k,v.label]),S.tag.color,v=>{S.tag.color=v;persist();renderLabels();draw()});$('tagSize').value=S.tag.size;$('tagSizeO').textContent=S.tag.size+'%';$('tagTilt').checked=S.tag.tilt;$('outW').value=String(S.outW);drawTagPv()}
+$('closeOn').onchange=e=>{S.close=e.target.checked;persist()};
+function renderLabels(){$('closeOn').checked=S.close!==false;$('logoText').value=S.logo.text||'';$('logoOn').checked=!!S.logo.on;chipRow($('tagColors'),Object.entries(COLORS).map(([k,v])=>[k,v.label]),S.tag.color,v=>{S.tag.color=v;persist();renderLabels();draw()});$('tagSize').value=S.tag.size;$('tagSizeO').textContent=S.tag.size+'%';$('tagTilt').checked=S.tag.tilt;$('outW').value=String(S.outW);drawTagPv()}
 $('tagSize').oninput=e=>{S.tag.size=+e.target.value;$('tagSizeO').textContent=S.tag.size+'%';persist();drawTagPv();draw()};
 $('tagTilt').onchange=e=>{S.tag.tilt=e.target.checked;persist();drawTagPv();draw()};
 $('outW').onchange=e=>{S.outW=e.target.value==='best'?'best':1080;persist()};
