@@ -167,6 +167,7 @@ nav svg{width:22px;height:22px}
   <p class="mute" style="margin-top:0">"Clean up with Gemini" copies this text. You can change it.</p>
   <textarea id="gemPrompt" rows="9" aria-label="Gemini prompt"></textarea>
   <button id="gemReset" style="width:100%;margin-top:8px">Restore the original prompt</button>
+  <label class="check" style="border:0"><input type="checkbox" id="gemProps"><span>Add props: Gemini adds 1–2 small props (sunglasses, a small handbag, a magazine or shoes) in the empty rug space</span></label>
   <h2>Automatic clean-up (paid)</h2>
   <div class="card">
     <p class="mute" style="margin:0 0 8px" id="keyNote"></p>
@@ -252,6 +253,7 @@ Apply these universal upgrades regardless of what items are in the photo:
 - Handle multi-color stacks cleanly: only if multiple colorways of the same top/jacket are piled on top of each other, feature one as the neatly steamed centerpiece and fold the extra colorways into a tidy staggered stack in an upper corner (never duplicate the hero colorway in the stack).
 - Smooth creases and brighten lighting: gently smooth harsh fold creases and upgrade to bright, high-key natural side-window daylight with soft, clean shadows so the white rug looks pure and evenly lit while dark, black, and colored fabrics hold rich, crisp texture.
 - Colour check: after editing, every garment must be the exact same colour and shade as in the original photo. If any colour shifted, fix it to match the original before finishing.`;
+const PROPS_LINE=`- Add props (only after the clean-up above, so these are the only extra items in the photo): style the flat lay with 1–2 small, elegant props in the empty rug space (for example sunglasses, a small handbag, a magazine or shoes) in neutral colours that match the outfit. Never let props cover or touch the clothes.`;
 const NAMES=['Pantolla','Xhamper','Pallto','Jakne','Fustan','Këmishë','Bluzë','Fund','Kostum','Çantë','Çizme','Këpucë'];
 const COLORS={cream:{bg:'#F6F1E8',name:'#6B5A3A',price:'#1D1A17',edge:'#D9CDB6',label:'Cream'},white:{bg:'#FFFFFF',name:'#6B5A3A',price:'#1D1A17',edge:'#E2DDD5',label:'White'},black:{bg:'#1D1A17',name:'#C9B48A',price:'#FFFFFF',edge:'#1D1A17',label:'Black'}};
 const SLIDERS=[['b','Brightness',85,140],['c','Contrast',85,130],['s','Colour',70,140],['w','Warmth',-20,20],['sh','Sharpness',0,100]];
@@ -417,7 +419,8 @@ function renderLooks(){if(!S.looks.find(l=>l.id===lookSel))lookSel=S.looks[0].id
  SLIDERS.forEach(([k,lab,mn,mx])=>{const lb=document.createElement('div');lb.className='lbl';const t=document.createElement('label');t.htmlFor='lk-'+k;t.textContent=lab;const o=document.createElement('output');const show=()=>o.textContent=k==='w'?(L.w>0?'warmer +'+L.w:L.w<0?'cooler '+L.w:'neutral'):k==='sh'?L.sh:(L[k]-100>0?'+':'')+(L[k]-100);show();lb.append(t,o);
   const r=document.createElement('input');r.type='range';r.id='lk-'+k;r.min=mn;r.max=mx;r.step=1;r.value=L[k];r.oninput=()=>{L[k]=+r.value;show();persist();draw()};sl.append(lb,r)});
  $('lkNote').textContent=L.id===S.def?'New photos start with this look.':'';$('lkDel').disabled=S.looks.length<2;$('lkDefault').disabled=L.id===S.def;
- $('gemPrompt').value=S.gem||GEM_DEF;renderKey()}
+ $('gemPrompt').value=S.gem||GEM_DEF;$('gemProps').checked=!!S.gemProps;renderKey()}
+$('gemProps').onchange=e=>{S.gemProps=e.target.checked;persist();toast(S.gemProps?'Gemini will add props':'No props')};
 $('gemPrompt').oninput=e=>{S.gem=e.target.value.trim()===GEM_DEF.trim()?'':e.target.value;persist()};
 $('gemReset').onclick=()=>{S.gem='';persist();$('gemPrompt').value=GEM_DEF;toast('Original prompt restored')};
 /* ---------- automatic Gemini clean-up (paid, key kept only on this phone) ---------- */
@@ -439,7 +442,7 @@ async function gemCall(key,body){let last=null;for(const ver of['v1','v1beta']){
  try{const r=await fetch('https://generativelanguage.googleapis.com/'+ver+'/models/'+GEM_MODEL+':generateContent',{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:ac.signal});
   if(r.ok)return await r.json();last={status:r.status,text:await r.text().catch(()=>'')};if(r.status!==404&&r.status!==400)break}finally{clearTimeout(to)}}
  const e=new Error('gemini');e.info=last;throw e}
-async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,pad=padOf(),img=await b64jpeg(src,pad),t0=(S.gem||'').trim()||GEM_DEF;
+async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,pad=padOf(),img=await b64jpeg(src,pad),t0=((S.gem||'').trim()||GEM_DEF)+(S.gemProps?String.fromCharCode(10)+PROPS_LINE:'');
  const t=pad>0?'IMPORTANT FIRST STEP: this photo has a plain flat-colour border added around all four edges. Seamlessly fill that whole border with matching white fluffy rug, continuing the rug texture and light, so it looks like one natural photo taken from further away. Keep the clothes at their current size and position in the frame: do not enlarge, crop or move them to fill the space.'+String.fromCharCode(10,10)+t0:t0;
  const body={contents:[{parts:[{text:t},{inline_data:{mime_type:'image/jpeg',data:img.data}}]}],generationConfig:{responseModalities:['IMAGE'],imageConfig:{aspectRatio:img.ratio,imageSize:S.gemSize||'2K'}}};
  let j;try{j=await gemCall(key,body)}catch(e){if(e.info&&e.info.status===429){await new Promise(r=>setTimeout(r,20000));j=await gemCall(key,body)}else throw e}
