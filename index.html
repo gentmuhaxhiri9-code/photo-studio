@@ -67,6 +67,10 @@ input[type=range]{width:100%;accent-color:var(--gold);height:32px}
 .lbl output{color:var(--mute)}
 .item{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 50px;gap:8px;margin-top:8px}
 .item button{padding:0}
+.prow{display:grid;grid-template-columns:64px minmax(0,1.5fr) minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.prow button{width:64px;height:80px;min-height:0;padding:0;overflow:hidden;border-radius:10px}
+.prow canvas{width:100%;height:100%;object-fit:cover;display:block}
+.prow .more{grid-column:2/4;margin:-2px 0 0}
 .empty{text-align:center;padding:48px 18px}
 .tagart{display:block;margin:0 auto 18px}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
@@ -120,6 +124,7 @@ nav svg{width:22px;height:22px}
     <div id="items"></div>
     <div id="quick" hidden><p class="mute" style="margin:12px 0 6px">Tap a name to fill it in:</p><div class="chips" id="names"></div></div>
     <button id="addItem" style="width:100%;margin-top:10px" hidden>+ Add item</button>
+    <button id="pricesAll" class="primary" style="width:100%;margin-top:10px" hidden>Prices for all photos</button>
     <button id="useAll" style="width:100%;margin-top:10px" hidden>Use this price and look on all photos</button>
     <h2 class="step"><span>4</span>Save</h2>
     <div class="savebar" style="margin-top:0">
@@ -174,6 +179,14 @@ nav svg{width:22px;height:22px}
   <h2>Saved photo quality</h2>
   <select id="outW"><option value="best">Best quality (keeps all the detail)</option><option value="1080">Smaller file (1080 wide)</option></select>
   <p class="mute">Best quality saves each photo as sharp as your camera took it (up to 2160 wide). Instagram shrinks every photo itself, so starting from the sharpest copy loses the least.</p>
+</section>
+
+<section id="v-prices" hidden>
+  <div class="row" style="justify-content:space-between"><h1 style="margin:4px 0 6px">Prices</h1><button id="pricesDone" style="min-height:44px">Done</button></div>
+  <p class="mute" style="margin:0 0 8px">Type a name and price for each photo. The tag goes in an empty corner by itself. Leave both empty for no tag. Tap a photo to open it.</p>
+  <div id="plist"></div>
+  <datalist id="nameList"></datalist>
+  <button class="primary" id="pricesSave" style="width:100%;margin-top:14px">Save all</button>
 </section>
 
 <section id="v-check" hidden>
@@ -271,7 +284,7 @@ function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const p
 async function decode(f){try{return await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){return await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(f)})}}
 async function loadFile(f){const bmp=await decode(f);
  const M=1800,k=Math.min(1,M/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);if(bmp.close)bmp.close();if(bmp.src)URL.revokeObjectURL(bmp.src);return c}
-function newPhoto(src,file){const last=photos[photos.length-1];const items=last?last.items.map(r=>({...r})):[{name:'',price:'',x:.78,y:.8}];return{src,file,look:S.def,angle:0,zoom:1,dx:0,dy:0,mode:last?last.mode:S.mode,items,list:last?{...last.list}:{x:.76,y:.74}}}
+function newPhoto(src,file){const last=photos[photos.length-1];const items=last?last.items.map(r=>({...r,auto:false,placed:false})):[{name:'',price:'',x:.78,y:.8}];return{src,file,look:S.def,angle:0,zoom:1,dx:0,dy:0,mode:last?last.mode:S.mode,items,list:last?{...last.list}:{x:.76,y:.74}}}
 $('file').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const start=photos.length;let bad=0;if(fs.length)toast('Opening photos…');for(const f of fs){try{photos.push(newPhoto(await loadFile(f),f))}catch(x){bad++}}if(bad)toast(bad+' photo(s) could not be opened');if(photos.length>start){cur=start;renderStudio()}};
 $('pick1').onclick=()=>$('file').click();
 function renderThumbs(){const t=$('thumbs');t.textContent='';photos.forEach((p,i)=>{const b=document.createElement('button');b.setAttribute('aria-label','Photo '+(i+1));if(i===cur)b.setAttribute('aria-current','true');if(p.ai){b.classList.add('ai');b.setAttribute('aria-label','Photo '+(i+1)+', cleaned by Gemini')}const c=document.createElement('canvas');const k=140/Math.max(p.src.width,p.src.height);c.width=p.src.width*k;c.height=p.src.height*k;c.getContext('2d').drawImage(p.src,0,0,c.width,c.height);b.append(c);b.onclick=()=>{cur=i;renderStudio()};const w=document.createElement('div');w.className='th';const x=document.createElement('button');x.className='x';x.textContent='×';x.setAttribute('aria-label','Remove photo '+(i+1));x.onclick=()=>{photos.splice(i,1);if(cur>=i&&cur>0)cur--;cur=Math.min(cur,photos.length-1);renderStudio();toast('Photo removed')};w.append(b);if(i===cur)w.append(x);t.append(w)});const a=document.createElement('button');a.className='add';a.textContent='+';a.setAttribute('aria-label','Add more photos');a.onclick=()=>$('file').click();t.append(a)}
@@ -295,7 +308,7 @@ function renderStudio(){const has=photos.length>0;$('empty').hidden=has;$('work'
  $('gemHint').textContent=hk?(p.ai?'Cleaned by Gemini. Hold "before" to compare with the original, or tap Reset to go back.':'Gemini cleans this photo for you, right here. About '+((S.gemSize||'2K')==='1K'?3:5)+' cents a photo.'):'Copies your prompt and sends this photo to the Gemini app. Paste the prompt there, save Gemini’s photo, then add it here with +.';
  $('ang').value=p.angle;$('angO').textContent=(p.angle>0?'+':'')+p.angle+'°';$('zoom').value=p.zoom;$('zoomO').textContent=Math.round(p.zoom*100)+'%';
  const sg=$('modes');sg.textContent='';MODES.forEach(([v,l])=>{const b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',String(p.mode===v));b.onclick=()=>{p.mode=v;S.mode=v;persist();if(v==='each')p.items.forEach((r,i)=>{if(i>0&&r.x===p.items[0].x&&r.y===p.items[0].y){r.x=SPOTS[i%4][0];r.y=SPOTS[i%4][1]}});renderStudio()};sg.append(b)});
- $('modeHint').textContent=HINTS[p.mode];renderItems();$('saveAll').hidden=photos.length<2;$('useAll').hidden=photos.length<2;$('count').textContent=photos.length>1?'photo '+(cur+1)+' of '+photos.length:'';$('saveAll').textContent='Save all ('+photos.length+')';draw()}
+ $('modeHint').textContent=HINTS[p.mode];renderItems();$('saveAll').hidden=photos.length<2;$('useAll').hidden=photos.length<2;$('pricesAll').hidden=photos.length<2;$('pricesAll').textContent='Prices for all '+photos.length+' photos';$('count').textContent=photos.length>1?'photo '+(cur+1)+' of '+photos.length:'';$('saveAll').textContent='Save all ('+photos.length+')';draw()}
 $('ang').oninput=e=>{const p=photos[cur];p.angle=+e.target.value;$('angO').textContent=(p.angle>0?'+':'')+p.angle+'°';clampPan(p);draw()};
 $('zoom').oninput=e=>{const p=photos[cur];p.zoom=+e.target.value;$('zoomO').textContent=Math.round(p.zoom*100)+'%';clampPan(p);draw()};
 function clampPan(p){const[w,h]=dims(p,360),G=geo(p,w,h);p.dx=Math.max(-G.mx,Math.min(G.mx,p.dx));p.dy=Math.max(-G.my,Math.min(G.my,p.dy))}
@@ -315,7 +328,7 @@ pv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clien
 pv.addEventListener('pointermove',e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pinch&&pts.size===2){const[a,b]=[...pts.values()],p=photos[cur];p.zoom=Math.max(1,Math.min(3,pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));$('zoom').value=p.zoom;$('zoomO').textContent=Math.round(p.zoom*100)+'%';clampPan(p);draw();return}
  if(!drag)return;const p=photos[cur],r=pv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
- if(drag.t){drag.t.ref.x=Math.max(.05,Math.min(.95,drag.ox+x-drag.x));drag.t.ref.y=Math.max(.04,Math.min(.92,drag.oy+y-drag.y))}else{p.dx=drag.ox+x-drag.x;p.dy=drag.oy+y-drag.y;clampPan(p)}draw()});
+ if(drag.t){drag.t.ref.placed=true;drag.t.ref.x=Math.max(.05,Math.min(.95,drag.ox+x-drag.x));drag.t.ref.y=Math.max(.04,Math.min(.92,drag.oy+y-drag.y))}else{p.dx=drag.ox+x-drag.x;p.dy=drag.oy+y-drag.y;clampPan(p)}draw()});
 ['pointerup','pointercancel'].forEach(ev=>pv.addEventListener(ev,e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;drag=null}));
 async function blobOf(p){let full=null;try{full=await decode(p.file)}catch(e){}const src=full||p.src;
  const q={...p,src},h0=dims(q,1000)[1],s1=geo(q,1000,h0).s,native=Math.round(1000/s1);
@@ -405,6 +418,31 @@ $('tagSize').oninput=e=>{S.tag.size=+e.target.value;$('tagSizeO').textContent=S.
 $('tagTilt').onchange=e=>{S.tag.tilt=e.target.checked;persist();drawTagPv();draw()};
 $('outW').onchange=e=>{S.outW=e.target.value==='best'?'best':1080;persist()};
 
+/* ---------- prices for all photos ---------- */
+// Find the emptiest corner (brightest, most even rug) for a tag, looking at the photo as it is framed.
+function emptySpot(p){const c=document.createElement('canvas');render(c,{...p,mode:'none'},90,{before:true});const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data;
+ let best=SPOTS[0],bs=-1e9;[[.78,.8,6],[.22,.8,6],[.78,.2,6],[.22,.2,6],[.5,.18,0],[.5,.82,0],[.86,.5,0],[.14,.5,0],[.86,.32,0],[.14,.32,0],[.86,.68,0],[.14,.68,0]].forEach(([x,y,bonus])=>{let n=0,m=0,q=0;for(let j=Math.floor((y-.14)*H);j<(y+.14)*H;j++)for(let i=Math.floor((x-.12)*W);i<(x+.12)*W;i++){if(i<0||j<0||i>=W||j>=H)continue;const o=(j*W+i)*4,l=.299*d[o]+.587*d[o+1]+.114*d[o+2];n++;m+=l;q+=l*l}
+  if(!n)return;m/=n;const sd=Math.sqrt(Math.max(0,q/n-m*m)),sc=m-2*sd+bonus;if(sc>bs){bs=sc;best=[x,y]}});return best}
+function renderPrices(){const box=$('plist');box.textContent='';
+ const dl=$('nameList');dl.textContent='';const seen=new Set();[...(S.names||[]),...NAMES].forEach(n=>{const k=n.toLowerCase();if(seen.has(k))return;seen.add(k);const o=document.createElement('option');o.value=n;dl.append(o)});
+ photos.forEach((p,i)=>{const row=document.createElement('div');row.className='prow';
+  const b=document.createElement('button');b.setAttribute('aria-label','Open photo '+(i+1));const c=document.createElement('canvas');const k=160/Math.max(p.src.width,p.src.height);c.width=p.src.width*k;c.height=p.src.height*k;c.getContext('2d').drawImage(p.src,0,0,c.width,c.height);b.append(c);b.onclick=()=>{cur=i;show('studio')};
+  const r=p.items[0]||(p.items[0]={name:'',price:'',x:.78,y:.8});
+  const n=document.createElement('input');n.type='text';n.placeholder='Name';n.setAttribute('list','nameList');n.setAttribute('aria-label','Name for photo '+(i+1));n.enterKeyHint='next';
+  const pr=document.createElement('input');pr.type='text';pr.inputMode='decimal';pr.placeholder='Price';pr.setAttribute('aria-label','Price for photo '+(i+1));pr.enterKeyHint='next';
+  const on=p.mode!=='none';n.value=on?r.name:'';pr.value=on?r.price:'';
+  const upd=()=>{r.name=n.value;r.price=pr.value;const has=!!(r.name.trim()||r.price.trim());
+   if(has&&p.mode==='none')p.mode='one';if(!has&&p.mode==='one')p.mode='none';
+   if(has&&!r.placed&&!r.auto){const[x,y]=emptySpot(p);r.x=x;r.y=y;r.auto=true;if(p.mode==='list')p.list={x,y}}};
+  n.oninput=upd;pr.oninput=upd;n.onchange=()=>remember(n.value);
+  n.onkeydown=pr.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const all=[...box.querySelectorAll('input')],j=all.indexOf(e.target);if(all[j+1])all[j+1].focus();else e.target.blur()}};
+  row.append(b,n,pr);
+  if((p.mode==='each'||p.mode==='list')&&p.items.filter(x=>x.name||x.price).length>1){const m=document.createElement('p');m.className='mute more';m.textContent='This photo has several items. Tap the photo to edit them all.';row.append(m)}
+  box.append(row)})}
+$('pricesAll').onclick=()=>show('prices');
+$('pricesDone').onclick=()=>show('studio');
+$('pricesSave').onclick=e=>run(photos.map((_,i)=>i),e.currentTarget);
+
 /* ---------- checklist ---------- */
 let done=[];try{done=JSON.parse(localStorage.getItem('ps-checks')||'[]')}catch(e){}
 function renderChecks(){const b=$('checks');b.textContent='';CHECKS.forEach((t,i)=>{const l=document.createElement('label');l.className='check';const c=document.createElement('input');c.type='checkbox';c.checked=done.includes(i);c.onchange=()=>{done=c.checked?[...done,i]:done.filter(x=>x!==i);try{localStorage.setItem('ps-checks',JSON.stringify(done))}catch(e){}};const s=document.createElement('span');s.textContent=t;l.append(c,s);b.append(l)})}
@@ -412,7 +450,7 @@ $('resetChecks').onclick=()=>{done=[];try{localStorage.setItem('ps-checks','[]')
 
 /* ---------- nav ---------- */
 function show(v){document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
- if(v==='looks')renderLooks();if(v==='labels')renderLabels();if(v==='check')renderChecks();if(v==='studio')renderStudio();scrollTo(0,0)}
+ if(v==='looks')renderLooks();if(v==='labels')renderLabels();if(v==='check')renderChecks();if(v==='prices')renderPrices();if(v==='studio')renderStudio();scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 function renderAll(){if(!S.looks.find(l=>l.id===S.def))S.def=S.looks[0].id;renderStudio();if(!$('v-looks').hidden)renderLooks();if(!$('v-labels').hidden)renderLabels()}
 const ro=new ResizeObserver(()=>{draw();if(!$('v-labels').hidden)drawTagPv()});ro.observe($('stage'));
