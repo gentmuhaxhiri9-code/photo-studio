@@ -123,7 +123,7 @@ nav svg{width:22px;height:22px}
 
 <section id="v-looks" hidden>
   <h1>Looks</h1>
-  <p class="mute" style="margin-top:-6px">A look is a saved set of light and colour. "Ana bright" is made to match the bright, clean style.</p>
+  <p class="mute" style="margin-top:-6px">A look is a saved set of light and colour. "Bright" gives the clean, bright style.</p>
   <div class="chips" id="lookList"></div>
   <div class="card" style="margin-top:12px">
     <label class="lbl" for="lkName" style="margin-top:0">Name</label>
@@ -184,7 +184,7 @@ nav svg{width:22px;height:22px}
 {
 const $=id=>document.getElementById(id);
 const DEF={looks:[
- {id:'ana',name:'Ana bright',b:118,c:104,s:100,w:-3,sh:30,shape:'3:4'},
+ {id:'ana',name:'Bright',b:118,c:104,s:100,w:-3,sh:30,shape:'3:4'},
  {id:'warm',name:'Warm Christmas',b:110,c:106,s:110,w:8,sh:25,shape:'3:4'},
  {id:'nat',name:'Natural',b:104,c:102,s:100,w:0,sh:20,shape:'3:4'}],
  def:'ana',tag:{color:'cream',size:100,tilt:true},outW:'best',mode:'one',names:[],tips:false};
@@ -197,7 +197,7 @@ const SPOTS=[[.24,.22],[.76,.26],[.26,.72],[.76,.74]];
 const CHECKS=['No mirror, nothing else in the corners','Hangers off, tags tucked inside','Everything steamed or smoothed flat','Same background as always (grey floor)','Props placed: shoes, bag, sunglasses, magazine','Phone flat, straight above the clothes','Every item fully inside the frame','Daylight from a window, no flash, lamps off'];
 let S=JSON.parse(JSON.stringify(DEF)),photos=[],cur=-1,before=false,lookSel='ana',db=null,uid=null,dl=null,saveT=0;
 try{const l=JSON.parse(localStorage.getItem('ps-settings')||'null');if(l&&l.looks)S=Object.assign(S,l)}catch(e){}
-const migrate=()=>{if(!S.v2){S.outW='best';S.v2=1}if(!Array.isArray(S.names))S.names=[]};migrate();
+const migrate=()=>{if(!S.v2){S.outW='best';S.v2=1}S.looks.forEach(l=>{if(l.name==='Ana bright')l.name='Bright'});if(!Array.isArray(S.names))S.names=[]};migrate();
 const look=id=>S.looks.find(l=>l.id===id)||S.looks[0];
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
 function persist(){try{localStorage.setItem('ps-settings',JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(async()=>{if(db&&uid){try{await db.doc('data/users/'+uid+'/settings').set(JSON.parse(JSON.stringify(S)))}catch(e){}}},900)}
