@@ -1,5 +1,5 @@
 // Keeps the app working without internet. Bump VERSION when files change.
-const VERSION = 'ps-v3';
+const VERSION = 'ps-v4';
 const FILES = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -22,7 +22,7 @@ self.addEventListener('fetch', e => {
   const isFont = url.hostname.endsWith('fonts.googleapis.com') || url.hostname.endsWith('fonts.gstatic.com');
   if (url.origin !== location.origin && !isFont) return;
   if (isPage) {
-    e.respondWith(fetch(req).then(r => {
+    e.respondWith(fetch(req.url, { cache: 'no-cache' }).then(r => {
       const copy = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); return r;
     }).catch(() => caches.match('./index.html')));
     return;
