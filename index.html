@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#F7F5F1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161412" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: quiet boutique tool, calm and exact.
    IDEA: a shop's price tag on a string — the app's one ornament.
@@ -184,8 +184,10 @@ nav svg{width:22px;height:22px}
 <section id="v-labels" hidden>
   <h1>Price tag</h1>
   <div class="stage"><canvas id="tagPv" aria-label="Price tag preview"></canvas></div>
-  <h2>Tag colour</h2>
-  <div class="chips" id="tagColors"></div>
+  <h2>Style</h2>
+  <div class="chips" id="tagStyles"></div>
+  <div id="hangOpts"><h2>Tag colour</h2>
+  <div class="chips" id="tagColors"></div></div>
   <div class="lbl"><label for="tagSize">Tag size</label><output id="tagSizeO"></output></div>
   <input type="range" id="tagSize" min="70" max="150" step="5">
   <label class="check" style="border:0"><input type="checkbox" id="tagTilt"><span>Tilt the tag a little, like it is hanging</span></label>
@@ -303,10 +305,17 @@ function drawLogo(ctx,w,h,text){const t=text.trim().toUpperCase(),f=w*.0412,sp=f
  ctx.lineJoin='round';ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=w*.0047;let x=x0;[...t].forEach((c,i)=>{ctx.strokeText(c,x,y);x+=ws[i]+sp});x=x0;ctx.fillStyle='#1D1A17';[...t].forEach((c,i)=>{ctx.fillText(c,x,y);x+=ws[i]+sp});ctx.restore()}
 const fmtP=t=>{t=String(t||'').trim();if(!t)return'';return/[€$£]|lek|chf/i.test(t)?t:t.replace(',','.')+'€'};
 const tagLogo=()=>!!(S.logo&&S.logo.text&&S.logo.text.trim()&&S.logo.tag!==false);
-function tagBox(kind,n){const B=kind==='each'?{w:62,h:80,st:18}:kind==='list'?{w:112,h:30+n*31,st:22}:{w:76,h:98,st:22};if(tagLogo())B.h+=kind==='each'?12:15;return B}
+const isBold=()=>S.tag.style==='bold';
+function boldM(kind,n){const k=kind==='each'?.72:kind==='list'?.62:1,nf=10*k,pf=30*k,lf=6.5*k,g1=4*k,g2=7*k,row=nf+g1+pf*.74,h=(kind==='list'?n*row+(n-1)*8*k:row)+(tagLogo()?g2+lf:0);return{k,nf,pf,lf,g1,g2,row,h}}
+function drawBold(ctx,cx,cy,kind,rows,U){const M=boldM(kind,rows.length),T=cy-M.h*U/2,spL=(t,x,y,sp)=>{[...t].forEach(c=>{ctx.fillText(c,x,y);x+=ctx.measureText(c).width+sp})},wd=(t,sp)=>[...t].reduce((a,c)=>a+ctx.measureText(c).width,0)+sp*(t.length-1);
+ const items=[];let y=T;(kind==='list'?rows:rows.slice(0,1)).forEach((r,i)=>{if(i)y+=8*M.k*U;const nm=String(r.name||'').toUpperCase(),pr=fmtP(r.price);y+=M.nf*U;if(nm)items.push({t:nm,y,font:'400 '+M.nf*U+'px Montserrat,sans-serif',sp:M.nf*U*.35,col:'#4a3f30'});y+=M.g1*U+M.pf*.74*U;if(pr)items.push({t:pr,y,font:'700 '+M.pf*U+'px Montserrat,sans-serif',sp:-M.pf*U*.02,col:'#1D1A17'})});
+ if(tagLogo()){y+=M.g2*U+M.lf*U;items.push({t:S.logo.text.trim().toUpperCase(),y,font:'600 '+M.lf*U+'px Montserrat,sans-serif',sp:M.lf*U*.35,col:'#8a7a5e'})}
+ let bw=0;items.forEach(it=>{ctx.font=it.font;it.w=wd(it.t,it.sp);bw=Math.max(bw,it.w)});const L=cx-bw/2;
+ ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.shadowColor='rgba(255,255,255,.9)';ctx.shadowBlur=9*U;items.forEach(it=>{ctx.font=it.font;ctx.fillStyle=it.col;spL(it.t,L,it.y,it.sp);spL(it.t,L,it.y,it.sp)});ctx.restore()}
+function tagBox(kind,n){if(isBold()){const M=boldM(kind,n);return{w:kind==='each'?80:kind==='list'?110:115,h:M.h,st:0}}const B=kind==='each'?{w:62,h:80,st:18}:kind==='list'?{w:112,h:30+n*31,st:22}:{w:76,h:98,st:22};if(tagLogo())B.h+=kind==='each'?12:15;return B}
 function spaced(ctx,t,x,y,sp){const ws=[...t].map(c=>ctx.measureText(c).width),tot=ws.reduce((a,b)=>a+b,0)+sp*(ws.length-1);let cx=x-tot/2;ctx.textAlign='left';[...t].forEach((c,i)=>{ctx.fillText(c,cx,y);cx+=ws[i]+sp});ctx.textAlign='center';return tot}
 function fitFont(ctx,t,w,px,weight,fam,spEm){let f=px;for(;f>3;f-=.25){ctx.font=weight+' '+f+'px '+fam;const tw=[...t].reduce((a,c)=>a+ctx.measureText(c).width,0)+f*spEm*(t.length-1);if(tw<=w)break}return f}
-function drawTag(ctx,cx,cy,kind,rows,U,rot){const C=COLORS[S.tag.color]||COLORS.cream,B=tagBox(kind,rows.length),w=B.w*U,h=B.h*U,st=B.st*U;
+function drawTag(ctx,cx,cy,kind,rows,U,rot){if(isBold())return drawBold(ctx,cx,cy,kind,rows,U);const C=COLORS[S.tag.color]||COLORS.cream,B=tagBox(kind,rows.length),w=B.w*U,h=B.h*U,st=B.st*U;
  ctx.save();ctx.translate(cx,cy);if(S.tag.tilt)ctx.rotate(rot*Math.PI/180);const L=-w/2,T=-h/2;
  ctx.save();ctx.shadowColor='rgba(0,0,0,.16)';ctx.shadowBlur=10*U;ctx.shadowOffsetY=3*U;ctx.beginPath();ctx.moveTo(L+.2*w,T);ctx.lineTo(L+.8*w,T);ctx.lineTo(L+w,T+.16*h*(kind==='list'?.6:1));ctx.lineTo(L+w,T+h);ctx.lineTo(L,T+h);ctx.lineTo(L,T+.16*h*(kind==='list'?.6:1));ctx.closePath();ctx.fillStyle=C.bg;ctx.fill();ctx.restore();
  if(S.tag.color==='white'){ctx.strokeStyle=C.edge;ctx.lineWidth=U*.8;ctx.stroke()}
@@ -485,7 +494,7 @@ $('logoText').oninput=e=>{S.logo.text=e.target.value;persist();draw();drawTagPv(
 $('logoOn').onchange=e=>{S.logo.on=e.target.checked;persist();draw()};
 $('logoTag').onchange=e=>{S.logo.tag=e.target.checked;persist();draw();drawTagPv()};
 $('closeOn').onchange=e=>{S.close=e.target.checked;persist()};
-function renderLabels(){$('closeOn').checked=S.close!==false;$('logoText').value=S.logo.text||'';$('logoOn').checked=!!S.logo.on;$('logoTag').checked=S.logo.tag!==false;chipRow($('tagColors'),Object.entries(COLORS).map(([k,v])=>[k,v.label]),S.tag.color,v=>{S.tag.color=v;persist();renderLabels();draw()});$('tagSize').value=S.tag.size;$('tagSizeO').textContent=S.tag.size+'%';$('tagTilt').checked=S.tag.tilt;$('outW').value=String(S.outW);drawTagPv()}
+function renderLabels(){chipRow($('tagStyles'),[['hang','Hang tag'],['bold','Bold writing']],S.tag.style||'hang',v=>{S.tag.style=v;persist();renderLabels();draw()});$('hangOpts').style.display=$('tagTilt').parentElement.style.display=isBold()?'none':'';$('closeOn').checked=S.close!==false;$('logoText').value=S.logo.text||'';$('logoOn').checked=!!S.logo.on;$('logoTag').checked=S.logo.tag!==false;chipRow($('tagColors'),Object.entries(COLORS).map(([k,v])=>[k,v.label]),S.tag.color,v=>{S.tag.color=v;persist();renderLabels();draw()});$('tagSize').value=S.tag.size;$('tagSizeO').textContent=S.tag.size+'%';$('tagTilt').checked=S.tag.tilt;$('outW').value=String(S.outW);drawTagPv()}
 $('tagSize').oninput=e=>{S.tag.size=+e.target.value;$('tagSizeO').textContent=S.tag.size+'%';persist();drawTagPv();draw()};
 $('tagTilt').onchange=e=>{S.tag.tilt=e.target.checked;persist();drawTagPv();draw()};
 $('outW').onchange=e=>{S.outW=e.target.value==='best'?'best':1080;persist()};
@@ -526,7 +535,7 @@ function show(v){document.querySelectorAll('main>section').forEach(s=>s.hidden=s
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 function renderAll(){if(!S.looks.find(l=>l.id===S.def))S.def=S.looks[0].id;renderStudio();if(!$('v-looks').hidden)renderLooks();if(!$('v-labels').hidden)renderLabels()}
 const ro=new ResizeObserver(()=>{draw();if(!$('v-labels').hidden)drawTagPv()});ro.observe($('stage'));
-document.fonts&&document.fonts.load('600 20px Cinzel').then(()=>document.fonts.load('600 10px Montserrat')).then(()=>{draw();if(!$('v-labels').hidden)drawTagPv()}).catch(()=>{});
+document.fonts&&document.fonts.load('600 20px Cinzel').then(()=>document.fonts.load('600 10px Montserrat')).then(()=>document.fonts.load('700 20px Montserrat')).then(()=>{draw();if(!$('v-labels').hidden)drawTagPv()}).catch(()=>{});
 let seen=false;try{seen=localStorage.getItem('ps-tips')==='1'}catch(e){}
 if(!seen)$('tips').classList.add('on');
 $('tipsOk').onclick=()=>{$('tips').classList.remove('on');try{localStorage.setItem('ps-tips','1')}catch(e){}};
