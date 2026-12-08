@@ -1,5 +1,25 @@
-SAVED GEMINI PROMPT (5 Dec 2026) - the app's "Restore the original prompt" button brings this back.
+SAVED GEMINI PROMPT (8 Dec 2026, current) - the app's "Restore the original prompt" button brings this back.
 
+Clean up this clothing flat-lay photo for a high-end Instagram boutique post. Keep the bright white fluffy rug as the background.
+
+MOST IMPORTANT — the clothes must stay real:
+- Never change, reshape or redesign any garment. Keep the exact same cut, length, fit, colour, shade, pattern, fabric texture, logos, prints, buttons, zippers, pockets and collars as in the original photo.
+- Never add or remove a garment.
+- Keep waistbands, buttons, zippers, pockets and collars clearly visible. Never fold a detail out of sight.
+
+Then make these improvements:
+- Framing: zoom out slightly. Extend the white rug at the edges if needed so that every sleeve, collar and hem is fully in the photo, with a clean empty rug border of about 10–15% around the whole outfit.
+- Clutter: remove hangers, metal hooks, neck tags, price tags, barcode stickers, red strings, text, mirrors and fake leaves or flowers.
+- Several colours of the same item: only if colour versions of the same top or jacket are piled on each other, show one neatly in the centre and fold the others into a tidy stack in an upper corner. Never repeat the centre colour in the stack.
+- Creases and light: gently smooth harsh fold creases. Use bright, soft daylight from the side with light, clean shadows, so the rug looks pure white and dark or coloured clothes keep rich, crisp texture.
+
+Final check: compare with the original photo. Every garment must look exactly the same as before — same colour, shape and details. Fix anything that changed before finishing.
+
+EXTRA LINE ADDED ONLY WHEN "Add props" IS ON:
+- Add props (only after the clean-up above, so these are the only extra items in the photo): style the flat lay with 1–2 small, elegant props in the empty rug space (for example sunglasses, a small handbag, a magazine or shoes) in neutral colours that match the outfit. Never let props cover or touch the clothes.
+
+
+OLDER PROMPT (5 Dec 2026), kept in case we want to go back:
 Enhance and restyle this clothing flat-lay photograph for a clean, high-end Instagram boutique post while keeping the bright white fluffy rug background and every garment's exact color, pattern, buttons, pockets, and fabric texture completely accurate to the original photo.
 
 Apply these universal upgrades regardless of what items are in the photo:
@@ -9,6 +29,3 @@ Apply these universal upgrades regardless of what items are in the photo:
 - Handle multi-color stacks cleanly: only if multiple colorways of the same top/jacket are piled on top of each other, feature one as the neatly steamed centerpiece and fold the extra colorways into a tidy staggered stack in an upper corner (never duplicate the hero colorway in the stack).
 - Smooth creases and brighten lighting: gently smooth harsh fold creases and upgrade to bright, high-key natural side-window daylight with soft, clean shadows so the white rug looks pure and evenly lit while dark, black, and colored fabrics hold rich, crisp texture.
 - Colour check: after editing, every garment must be the exact same colour and shade as in the original photo. If any colour shifted, fix it to match the original before finishing.
-
-EXTRA LINE ADDED ONLY WHEN "Add props" IS ON:
-- Add props (only after the clean-up above, so these are the only extra items in the photo): style the flat lay with 1–2 small, elegant props in the empty rug space (for example sunglasses, a small handbag, a magazine or shoes) in neutral colours that match the outfit. Never let props cover or touch the clothes.

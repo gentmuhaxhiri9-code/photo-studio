@@ -244,15 +244,20 @@ const DEF={looks:[
  {id:'warm',name:'Warm Christmas',b:110,c:106,s:110,w:8,sh:25,shape:'3:4'},
  {id:'nat',name:'Natural',b:104,c:102,s:100,w:0,sh:20,shape:'3:4'}],
  def:'orig',tag:{color:'cream',size:100,tilt:true},outW:'best',mode:'one',names:[],tips:false};
-const GEM_DEF=`Enhance and restyle this clothing flat-lay photograph for a clean, high-end Instagram boutique post while keeping the bright white fluffy rug background and every garment's exact color, pattern, buttons, pockets, and fabric texture completely accurate to the original photo.
+const GEM_DEF=`Clean up this clothing flat-lay photo for a high-end Instagram boutique post. Keep the bright white fluffy rug as the background.
 
-Apply these universal upgrades regardless of what items are in the photo:
-- Pull the camera perspective slightly back: zoom out and extend the white fluffy rug around all four edges if needed so every sleeve cuff, collar, and pant hem is completely uncropped with a clean 10-15% empty white rug border framing the entire outfit.
-- Remove all non-outfit clutter: take out any hangers, metal hooks, neck tags, price tags, barcode stickers, red strings, text overlays, corner mirrors, and plastic/artificial leaves or flowers.
-- Preserve every garment's full design: keep all waistbands, buttons, zippers, pockets, and collars clearly visible—never fold a waistband or jacket detail out of sight.
-- Handle multi-color stacks cleanly: only if multiple colorways of the same top/jacket are piled on top of each other, feature one as the neatly steamed centerpiece and fold the extra colorways into a tidy staggered stack in an upper corner (never duplicate the hero colorway in the stack).
-- Smooth creases and brighten lighting: gently smooth harsh fold creases and upgrade to bright, high-key natural side-window daylight with soft, clean shadows so the white rug looks pure and evenly lit while dark, black, and colored fabrics hold rich, crisp texture.
-- Colour check: after editing, every garment must be the exact same colour and shade as in the original photo. If any colour shifted, fix it to match the original before finishing.`;
+MOST IMPORTANT — the clothes must stay real:
+- Never change, reshape or redesign any garment. Keep the exact same cut, length, fit, colour, shade, pattern, fabric texture, logos, prints, buttons, zippers, pockets and collars as in the original photo.
+- Never add or remove a garment.
+- Keep waistbands, buttons, zippers, pockets and collars clearly visible. Never fold a detail out of sight.
+
+Then make these improvements:
+- Framing: zoom out slightly. Extend the white rug at the edges if needed so that every sleeve, collar and hem is fully in the photo, with a clean empty rug border of about 10–15% around the whole outfit.
+- Clutter: remove hangers, metal hooks, neck tags, price tags, barcode stickers, red strings, text, mirrors and fake leaves or flowers.
+- Several colours of the same item: only if colour versions of the same top or jacket are piled on each other, show one neatly in the centre and fold the others into a tidy stack in an upper corner. Never repeat the centre colour in the stack.
+- Creases and light: gently smooth harsh fold creases. Use bright, soft daylight from the side with light, clean shadows, so the rug looks pure white and dark or coloured clothes keep rich, crisp texture.
+
+Final check: compare with the original photo. Every garment must look exactly the same as before — same colour, shape and details. Fix anything that changed before finishing.`;
 const PROPS_LINE=`- Add props (only after the clean-up above, so these are the only extra items in the photo): style the flat lay with 1–2 small, elegant props in the empty rug space (for example sunglasses, a small handbag, a magazine or shoes) in neutral colours that match the outfit. Never let props cover or touch the clothes.`;
 const NAMES=['Pantolla','Xhamper','Pallto','Jakne','Fustan','Këmishë','Bluzë','Fund','Kostum','Çantë','Çizme','Këpucë'];
 const COLORS={cream:{bg:'#F6F1E8',name:'#6B5A3A',price:'#1D1A17',edge:'#D9CDB6',label:'Cream'},white:{bg:'#FFFFFF',name:'#6B5A3A',price:'#1D1A17',edge:'#E2DDD5',label:'White'},black:{bg:'#1D1A17',name:'#C9B48A',price:'#FFFFFF',edge:'#1D1A17',label:'Black'}};
@@ -263,7 +268,7 @@ const SPOTS=[[.24,.22],[.76,.26],[.26,.72],[.76,.74]];
 const CHECKS=['No mirror, nothing else in the corners','Hangers off, tags tucked inside','Everything steamed or smoothed flat','Same background as always (white fluffy rug)','Props placed: shoes, bag, sunglasses, magazine','Phone flat, straight above the clothes','Every item fully inside the frame','Daylight from a window, no flash, lamps off'];
 let S=JSON.parse(JSON.stringify(DEF)),photos=[],cur=-1,before=false,lookSel='ana',db=null,uid=null,dl=null,saveT=0;
 try{const l=JSON.parse(localStorage.getItem('ps-settings')||'null');if(l&&l.looks)S=Object.assign(S,l)}catch(e){}
-const migrate=()=>{if(!S.v2){S.outW='best';S.v2=1}S.looks.forEach(l=>{if(l.name==='Ana bright')l.name='Bright'});if(!Array.isArray(S.names))S.names=[];if(!S.v4){S.v4=1;S.looks=S.looks.filter(l=>!l.auto);delete S.refs;if(!S.looks.some(l=>l.id==='orig'))S.looks.push({...DEF.looks.find(l=>l.id==='orig')});if(!S.looks.find(l=>l.id===S.def))S.def=S.looks[0].id}if(!S.logo)S.logo={text:'',on:false};if(!S.v6){S.v6=1;S.logo.on=false}if(!S.v5){S.v5=1;const o=S.looks.find(l=>l.id==='orig')||{...DEF.looks[0]};S.looks=[o,...S.looks.filter(l=>l.id!=='orig')];S.def='orig'}};migrate();
+const migrate=()=>{if(!S.v2){S.outW='best';S.v2=1}S.looks.forEach(l=>{if(l.name==='Ana bright')l.name='Bright'});if(!Array.isArray(S.names))S.names=[];if(!S.v4){S.v4=1;S.looks=S.looks.filter(l=>!l.auto);delete S.refs;if(!S.looks.some(l=>l.id==='orig'))S.looks.push({...DEF.looks.find(l=>l.id==='orig')});if(!S.looks.find(l=>l.id===S.def))S.def=S.looks[0].id}if(!S.logo)S.logo={text:'',on:false};if(!S.v6){S.v6=1;S.logo.on=false}if(!S.v7){S.v7=1;S.gem=''}if(!S.v5){S.v5=1;const o=S.looks.find(l=>l.id==='orig')||{...DEF.looks[0]};S.looks=[o,...S.looks.filter(l=>l.id!=='orig')];S.def='orig'}};migrate();
 const look=id=>S.looks.find(l=>l.id===id)||S.looks[0];
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.remove('undo');e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
 function toastUndo(t,fn){const e=$('toast');e.textContent=t;const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{e.classList.remove('on','undo');fn()};e.append(b);e.classList.add('on','undo');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on','undo'),6000)}
