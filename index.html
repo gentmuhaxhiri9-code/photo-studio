@@ -125,7 +125,7 @@ nav svg{width:22px;height:22px}
     </details>
     <div class="lbl"><label for="ang">Straighten</label><output id="angO"></output></div>
     <input type="range" id="ang" min="-10" max="10" step="0.5">
-    <div class="lbl"><label for="zoom">Zoom (or pinch the photo)</label><output id="zoomO"></output></div>
+    <div class="lbl"><label for="zoom">Zoom (or two fingers on the photo)</label><output id="zoomO"></output></div>
     <input type="range" id="zoom" min="1" max="3" step="0.05">
     <h2 class="step"><span>3</span>Price</h2>
     <div class="seg" id="modes"></div>
@@ -133,9 +133,8 @@ nav svg{width:22px;height:22px}
     <div id="items"></div>
     <div id="quick" hidden><p class="mute" style="margin:12px 0 6px">Tap a name to fill it in:</p><div class="chips" id="names"></div></div>
     <button id="addItem" style="width:100%;margin-top:10px" hidden>+ Add item</button>
-    <label class="check" id="logoRow" style="border:0;padding:10px 0 0" hidden><input type="checkbox" id="logoOne"><span>Shop logo on this photo</span></label>
     <button id="pricesAll" class="primary" style="width:100%;margin-top:10px" hidden>Prices for all photos</button>
-    <button id="useAll" style="width:100%;margin-top:10px" hidden>Use this price and look on all photos</button>
+    <button id="useAll" style="width:100%;margin-top:10px" hidden>Copy this photo's price and look to all photos</button>
     <h2 class="step"><span>4</span>Save</h2>
     <div class="savebar" style="margin-top:0">
       <button class="primary" id="save">Save photo</button>
@@ -164,7 +163,7 @@ nav svg{width:22px;height:22px}
     <p class="mute" id="lkNote" style="margin-bottom:0"></p>
   </div>
   <h2>Gemini prompt</h2>
-  <p class="mute" style="margin-top:0">"Clean up with Gemini" copies this text. You can change it.</p>
+  <p class="mute" style="margin-top:0">This is what Gemini is told to do when you tap "Clean up with Gemini". You can change it.</p>
   <textarea id="gemPrompt" rows="9" aria-label="Gemini prompt"></textarea>
   <button id="gemReset" style="width:100%;margin-top:8px">Restore the original prompt</button>
   <label class="check" style="border:0"><input type="checkbox" id="gemProps"><span>Add props: Gemini adds 1–2 small props (sunglasses, a small handbag, a magazine or shoes) in the empty rug space</span></label>
@@ -173,33 +172,34 @@ nav svg{width:22px;height:22px}
     <p class="mute" style="margin:0 0 8px" id="keyNote"></p>
     <input type="password" id="gemKey" placeholder="Paste your Gemini key here" autocomplete="off" aria-label="Gemini key">
     <div class="row" style="margin-top:8px"><button id="keySave" class="grow primary">Save key</button><button id="keyDel" class="grow">Remove key</button></div>
-    <label class="lbl" for="gemPad" style="margin-top:0">Zoom out</label>
+    <label class="lbl" for="gemPad" style="margin-top:0">Extra rug around the clothes (Gemini)</label>
     <select id="gemPad"><option value="0">Off (keep the photo as it is)</option><option value="0.07">A little</option><option value="0.13">Medium</option><option value="0.2">A lot</option></select>
-    <label class="lbl" for="gemSize">Clean-up quality</label>
-    <select id="gemSize"><option value="2K">Sharp (about 5 cents a photo)</option><option value="1K">Smaller (about 3 cents a photo)</option></select>
     <p class="mute" style="margin:8px 0 0">The key is kept only on this phone. Photos you clean up are sent to Google.</p>
+  </div>
+  <h2>Photo quality</h2>
+  <div class="card">
+    <label class="lbl" for="gemSize" style="margin-top:0">Gemini clean-up quality</label>
+    <select id="gemSize"><option value="2K">Sharp (about 5 cents a photo)</option><option value="1K">Smaller (about 3 cents a photo)</option></select>
+    <label class="lbl" for="outW">Saved photo quality</label>
+    <select id="outW"><option value="best">Best quality (keeps all the detail)</option><option value="1080">Smaller file (1080 wide)</option></select>
+    <p class="mute" style="margin:8px 0 0">Best quality saves each photo as sharp as your camera took it (up to 2160 wide). Instagram shrinks every photo itself, so starting from the sharpest copy loses the least.</p>
+    <label class="check" style="border:0;padding-bottom:0"><input type="checkbox" id="closeOn"><span>Also save a square close-up of each photo (zoomed in on the clothes, no price tag)</span></label>
   </div>
 </section>
 
 <section id="v-labels" hidden>
-  <h1>Price tag</h1>
+  <h1>Price</h1>
   <div class="stage"><canvas id="tagPv" aria-label="Price tag preview"></canvas></div>
   <h2>Style</h2>
   <div class="chips" id="tagStyles"></div>
-  <div id="hangOpts"><h2>Tag colour</h2>
+  <div id="hangOpts"><h2>Colour</h2>
   <div class="chips" id="tagColors"></div></div>
-  <div class="lbl"><label for="tagSize">Tag size</label><output id="tagSizeO"></output></div>
+  <div class="lbl"><label for="tagSize">Price size</label><output id="tagSizeO"></output></div>
   <input type="range" id="tagSize" min="70" max="150" step="5">
   <label class="check" style="border:0"><input type="checkbox" id="tagTilt"><span>Tilt the tag a little, like it is hanging</span></label>
   <h2>Shop logo</h2>
   <input type="text" id="logoText" maxlength="20" placeholder="Your shop name, for example ALDA" aria-label="Shop logo text">
-  <label class="check" style="border:0"><input type="checkbox" id="logoOn"><span>Add the logo to new photos (you can turn it off for any photo in Studio)</span></label>
-  <p class="mute" style="margin-top:0">Small, dark letters with a thin white outline at the bottom centre, so it shows on light and dark clothes.</p>
-  <label class="check" style="border:0;padding-top:0"><input type="checkbox" id="logoTag"><span>Also put the logo on the price tag, under the price</span></label>
-  <h2>Saved photo quality</h2>
-  <label class="check" style="border:0;padding-top:0"><input type="checkbox" id="closeOn"><span>Also save a square close-up of each photo (zoomed in on the clothes, no price tag)</span></label>
-  <select id="outW"><option value="best">Best quality (keeps all the detail)</option><option value="1080">Smaller file (1080 wide)</option></select>
-  <p class="mute">Best quality saves each photo as sharp as your camera took it (up to 2160 wide). Instagram shrinks every photo itself, so starting from the sharpest copy loses the least.</p>
+  <label class="check" style="border:0"><input type="checkbox" id="logoTag"><span>Show the logo under the price</span></label>
 </section>
 
 <section id="v-prices" hidden>
@@ -220,7 +220,7 @@ nav svg{width:22px;height:22px}
 <nav aria-label="Main">
   <button data-v="studio" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>Studio</button>
   <button data-v="looks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>Looks</button>
-  <button data-v="labels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l3 3v15H5V6z"/><circle cx="12" cy="8" r="1.5"/><path d="M9 14h6M10 17h4"/></svg>Price tag</button>
+  <button data-v="labels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l3 3v15H5V6z"/><circle cx="12" cy="8" r="1.5"/><path d="M9 14h6M10 17h4"/></svg>Price</button>
   <button data-v="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l2 2 3-3M4 13l2 2 3-3M4 20l2 2 3-3M13 7h7M13 14h7M13 21h7"/></svg>Checklist</button>
 </nav>
 
@@ -298,7 +298,7 @@ function edits(ctx,W,H,a){if(!a||ADJ.every(([k])=>!a[k]))return;const v=k=>ADJ.s
   d[i]=r;d[i+1]=g;d[i+2]=b}
  ctx.putImageData(im,0,0)}
 /* Shop logo: spaced Cinzel letters between two short lines, dark with a thin white outline, bottom centre. */
-const logoOn=p=>!!(S.logo&&S.logo.text&&S.logo.text.trim()&&(p.logo??S.logo.on));
+const logoOn=()=>false; // logo is only shown under the price now
 function drawLogo(ctx,w,h,text){const t=text.trim().toUpperCase(),f=w*.0412,sp=f*.42,lw=Math.max(1,w*.0029),ow=w*.0012;ctx.save();ctx.font='600 '+f+'px Cinzel,Georgia,serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';
  const ws=[...t].map(c=>ctx.measureText(c).width),tot=ws.reduce((a,b)=>a+b,0)+sp*(ws.length-1),L=w*.0765,gap=w*.0294,y=h-w*.045,ly=y-f*.36,x0=w/2-tot/2;
  ctx.fillStyle='rgba(255,255,255,.85)';[[x0-gap-L],[x0+tot+gap]].forEach(([x])=>ctx.fillRect(x-ow,ly-lw/2-ow,L+2*ow,lw+2*ow));ctx.fillStyle='#1D1A17';[[x0-gap-L],[x0+tot+gap]].forEach(([x])=>ctx.fillRect(x,ly-lw/2,L,lw));
@@ -360,10 +360,10 @@ function renderStudio(){keep();const has=photos.length>0;$('empty').hidden=has;$
  chipRow($('lookChips'),S.looks.map(l=>[l.id,l.name]),p.look,v=>{p.look=v;renderStudio()});
  const hk=!!getKey(),left=photos.filter(o=>!o.ai).length;$('gem').textContent=hk?(p.ai?'✦ Clean up again':'✦ Clean up with Gemini'):'✦ Clean up with Gemini';$('gemAll').hidden=!hk||photos.length<2||left<1;$('gemAll').textContent='✦ Clean up all ('+left+')';
  $('gemHint').textContent=hk?(p.ai?'Cleaned by Gemini. Hold "before" to compare with the original, or tap Reset to go back.':'Gemini cleans this photo for you, right here. About '+((S.gemSize||'2K')==='1K'?3:5)+' cents a photo.'):'Copies your prompt and sends this photo to the Gemini app. Paste the prompt there, save Gemini’s photo, then add it here with +.';
- renderAdj(p);const lr=$('logoRow');lr.hidden=!(S.logo&&S.logo.text&&S.logo.text.trim());$('logoOne').checked=logoOn(p);
+ renderAdj(p);
  $('ang').value=p.angle;$('angO').textContent=(p.angle>0?'+':'')+p.angle+'°';$('zoom').value=p.zoom;$('zoomO').textContent=Math.round(p.zoom*100)+'%';
  const sg=$('modes');sg.textContent='';MODES.forEach(([v,l])=>{const b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',String(p.mode===v));b.onclick=()=>{p.mode=v;S.mode=v;persist();if(v==='each')p.items.forEach((r,i)=>{if(i>0&&r.x===p.items[0].x&&r.y===p.items[0].y){r.x=SPOTS[i%4][0];r.y=SPOTS[i%4][1]}});renderStudio()};sg.append(b)});
- $('modeHint').textContent=HINTS[p.mode];renderItems();$('saveAll').hidden=photos.length<2;$('useAll').hidden=photos.length<2;$('pricesAll').hidden=photos.length<2;$('pricesAll').textContent='Prices for all '+photos.length+' photos';$('count').textContent=photos.length>1?'photo '+(cur+1)+' of '+photos.length:'';$('saveAll').textContent='Save all ('+photos.length+')';draw()}
+ $('modeHint').textContent=HINTS[p.mode];renderItems();$('saveAll').hidden=photos.length<2;$('useAll').hidden=photos.length<2;$('pricesAll').hidden=photos.length<2;$('pricesAll').textContent='Type prices for all '+photos.length+' photos in a list';$('count').textContent=photos.length>1?'photo '+(cur+1)+' of '+photos.length:'';$('saveAll').textContent='Save all ('+photos.length+')';draw()}
 function renderAdj(p){if(!p.adj)p.adj={};const box=$('adjBox');box.textContent='';const n=ADJ.filter(([k])=>p.adj[k]).length;$('fineNote').textContent=n?n+' changed':'';
  ADJ.forEach(([k,lab])=>{const lb=document.createElement('div');lb.className='lbl';const t=document.createElement('label');t.htmlFor='adj-'+k;t.textContent=lab;const o=document.createElement('output');const val=()=>p.adj[k]||0;const showV=()=>o.textContent=val()>0?'+'+val():String(val());showV();lb.append(t,o);
   const r=document.createElement('input');r.type='range';r.id='adj-'+k;r.min=-100;r.max=100;r.step=1;r.value=val();r.oninput=()=>{p.adj[k]=+r.value;showV();draw()};r.onchange=()=>{const c=ADJ.filter(([q])=>p.adj[q]).length;$('fineNote').textContent=c?c+' changed':''};
@@ -433,7 +433,7 @@ function renderLooks(){if(!S.looks.find(l=>l.id===lookSel))lookSel=S.looks[0].id
  SLIDERS.forEach(([k,lab,mn,mx])=>{const lb=document.createElement('div');lb.className='lbl';const t=document.createElement('label');t.htmlFor='lk-'+k;t.textContent=lab;const o=document.createElement('output');const show=()=>o.textContent=k==='w'?(L.w>0?'warmer +'+L.w:L.w<0?'cooler '+L.w:'neutral'):k==='sh'?L.sh:(L[k]-100>0?'+':'')+(L[k]-100);show();lb.append(t,o);
   const r=document.createElement('input');r.type='range';r.id='lk-'+k;r.min=mn;r.max=mx;r.step=1;r.value=L[k];r.oninput=()=>{L[k]=+r.value;show();persist();draw()};sl.append(lb,r)});
  $('lkNote').textContent=L.id===S.def?'New photos start with this look.':'';$('lkDel').disabled=S.looks.length<2;$('lkDefault').disabled=L.id===S.def;
- $('gemPrompt').value=S.gem||GEM_DEF;$('gemProps').checked=!!S.gemProps;renderKey()}
+ $('gemPrompt').value=S.gem||GEM_DEF;$('gemProps').checked=!!S.gemProps;$('closeOn').checked=S.close!==false;$('outW').value=String(S.outW);renderKey()}
 $('gemProps').onchange=e=>{S.gemProps=e.target.checked;persist();toast(S.gemProps?'Gemini will add props':'No props')};
 $('gemPrompt').oninput=e=>{S.gem=e.target.value.trim()===GEM_DEF.trim()?'':e.target.value;persist()};
 $('gemReset').onclick=()=>{S.gem='';persist();$('gemPrompt').value=GEM_DEF;toast('Original prompt restored')};
@@ -489,12 +489,12 @@ $('lkDel').onclick=()=>{if(S.looks.length<2)return;S.looks=S.looks.filter(l=>l.i
 const tagPv=$('tagPv');
 function drawTagPv(){const W=Math.min(800,Math.round((tagPv.parentElement.clientWidth||340)*(devicePixelRatio||1))),H=Math.round(W*.62);tagPv.width=W;tagPv.height=H;const c=tagPv.getContext('2d');const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#E4E2DE');g.addColorStop(1,'#CFCCC7');c.fillStyle=g;c.fillRect(0,0,W,H);const U=W/360*S.tag.size/100*.9;
  drawTag(c,W*.2,H*.55,'one',[{name:'Pantolla',price:'16.99'}],U,-7);drawTag(c,W*.5,H*.55,'each',[{name:'Rripi',price:'4.99'}],U,5);drawTag(c,W*.8,H*.52,'list',[{name:'Këmishë',price:'14.99'},{name:'Pantolla',price:'19.99'}],U,-5)}
-$('logoOne').onchange=e=>{photos[cur].logo=e.target.checked;draw()};
+
 $('logoText').oninput=e=>{S.logo.text=e.target.value;persist();draw();drawTagPv()};
-$('logoOn').onchange=e=>{S.logo.on=e.target.checked;persist();draw()};
+
 $('logoTag').onchange=e=>{S.logo.tag=e.target.checked;persist();draw();drawTagPv()};
 $('closeOn').onchange=e=>{S.close=e.target.checked;persist()};
-function renderLabels(){chipRow($('tagStyles'),[['hang','Hang tag'],['bold','Bold writing']],S.tag.style||'hang',v=>{S.tag.style=v;persist();renderLabels();draw()});$('hangOpts').style.display=$('tagTilt').parentElement.style.display=isBold()?'none':'';$('closeOn').checked=S.close!==false;$('logoText').value=S.logo.text||'';$('logoOn').checked=!!S.logo.on;$('logoTag').checked=S.logo.tag!==false;chipRow($('tagColors'),Object.entries(COLORS).map(([k,v])=>[k,v.label]),S.tag.color,v=>{S.tag.color=v;persist();renderLabels();draw()});$('tagSize').value=S.tag.size;$('tagSizeO').textContent=S.tag.size+'%';$('tagTilt').checked=S.tag.tilt;$('outW').value=String(S.outW);drawTagPv()}
+function renderLabels(){chipRow($('tagStyles'),[['hang','Hang tag'],['bold','Bold writing']],S.tag.style||'hang',v=>{S.tag.style=v;persist();renderLabels();draw()});$('hangOpts').style.display=$('tagTilt').parentElement.style.display=isBold()?'none':'';$('logoText').value=S.logo.text||'';$('logoTag').checked=S.logo.tag!==false;chipRow($('tagColors'),Object.entries(COLORS).map(([k,v])=>[k,v.label]),S.tag.color,v=>{S.tag.color=v;persist();renderLabels();draw()});$('tagSize').value=S.tag.size;$('tagSizeO').textContent=S.tag.size+'%';$('tagTilt').checked=S.tag.tilt;drawTagPv()}
 $('tagSize').oninput=e=>{S.tag.size=+e.target.value;$('tagSizeO').textContent=S.tag.size+'%';persist();drawTagPv();draw()};
 $('tagTilt').onchange=e=>{S.tag.tilt=e.target.checked;persist();drawTagPv();draw()};
 $('outW').onchange=e=>{S.outW=e.target.value==='best'?'best':1080;persist()};
