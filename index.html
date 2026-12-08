@@ -109,7 +109,7 @@ nav svg{width:22px;height:22px}
   <div id="work" hidden>
     <h2 class="step" style="margin-top:0"><span>1</span>Photos <small class="mute" id="count"></small></h2>
     <div class="thumbs" id="thumbs"></div>
-    <div class="stage" id="stage"><canvas id="pv" aria-label="Photo preview. Drag the photo to move it, pinch to zoom, drag a tag to place it."></canvas></div>
+    <div class="stage" id="stage"><canvas id="pv" aria-label="Photo preview. Use two fingers to zoom and move the photo, drag a tag to place it."></canvas></div>
     <div class="row" style="margin-top:10px">
       <button id="before" class="grow" aria-label="Hold to see the photo before changes">Hold: before</button>
       <button id="reset" aria-label="Start this photo again">Reset</button>
@@ -228,7 +228,7 @@ nav svg{width:22px;height:22px}
   <div class="card" style="max-width:420px;width:100%">
     <h1 id="tipsT" style="margin-bottom:10px">Welcome</h1>
     <div class="tip"><b>1</b><span>Tap <strong>Add photos</strong> and pick one or many photos.</span></div>
-    <div class="tip"><b>2</b><span><strong>Drag</strong> the photo to move it and <strong>pinch</strong> to zoom. Drag the <strong>price tag</strong> to an empty spot.</span></div>
+    <div class="tip"><b>2</b><span>Use <strong>two fingers</strong> to zoom and move the photo. Drag the <strong>price tag</strong> to an empty spot.</span></div>
     <div class="tip"><b>3</b><span><strong>Hold "before"</strong> to compare, then tap <strong>Save</strong> and choose "Save Image".</span></div>
     <button class="primary" id="tipsOk" style="width:100%;margin-top:14px">Got it</button>
   </div>
@@ -367,14 +367,14 @@ $('useAll').onclick=()=>{const p=photos[cur];photos.forEach(o=>{if(o===p)return;
 let drag=null;const pts=new Map();let pinch=null;
 function hitTag(p,cx,cy){const r=pv.getBoundingClientRect(),x=(cx-r.left)/r.width,y=(cy-r.top)/r.height,U=S.tag.size/100;let hit=null,best=1e9;
  tags(p).forEach(t=>{const B=tagBox(t.kind,t.rows.length),hw=B.w/360*U/2+.03,hh=B.h/360*U*(r.width/r.height)/2+.03,c=t.y+B.st/360*U*(r.width/r.height)/2;if(Math.abs(x-t.x)<hw&&Math.abs(y-c)<hh){const d=Math.hypot(x-t.x,y-c);if(d<best){best=d;hit=t}}});return hit}
-// One finger on the photo scrolls the page, unless it starts on a price tag or the photo is zoomed in. Two fingers zoom.
-pv.addEventListener('touchstart',e=>{const p=photos[cur];if(!p)return;const t=e.touches[0];if(e.touches.length>1||p.zoom>1.01||hitTag(p,t.clientX,t.clientY))e.preventDefault()},{passive:false});
+// One finger on the photo scrolls the page (or drags a price tag). Two fingers zoom and move the photo.
+pv.addEventListener('touchstart',e=>{const p=photos[cur];if(!p)return;const t=e.touches[0];if(e.touches.length>1||hitTag(p,t.clientX,t.clientY))e.preventDefault()},{passive:false});
 pv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});pv.setPointerCapture(e.pointerId);
- if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:photos[cur].zoom};drag=null;return}if(pts.size>2)return;
+ if(pts.size===2){const[a,b]=[...pts.values()],q=photos[cur];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:q.zoom,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,ox:q.dx,oy:q.dy};drag=null;return}if(pts.size>2)return;
  const p=photos[cur];if(!p)return;const r=pv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,hit=hitTag(p,e.clientX,e.clientY);
- drag={t:hit,x,y,ox:hit?hit.ref.x:p.dx,oy:hit?hit.ref.y:p.dy}});
+ if(!hit){drag=null;return}drag={t:hit,x,y,ox:hit?hit.ref.x:p.dx,oy:hit?hit.ref.y:p.dy}});
 pv.addEventListener('pointermove',e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(pinch&&pts.size===2){const[a,b]=[...pts.values()],p=photos[cur];p.zoom=Math.max(1,Math.min(3,pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));$('zoom').value=p.zoom;$('zoomO').textContent=Math.round(p.zoom*100)+'%';clampPan(p);draw();return}
+ if(pinch&&pts.size===2){const[a,b]=[...pts.values()],p=photos[cur];p.zoom=Math.max(1,Math.min(3,pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));const r=pv.getBoundingClientRect();p.dx=pinch.ox+((a.x+b.x)/2-pinch.mx)/r.width;p.dy=pinch.oy+((a.y+b.y)/2-pinch.my)/r.height;$('zoom').value=p.zoom;$('zoomO').textContent=Math.round(p.zoom*100)+'%';clampPan(p);draw();return}
  if(!drag)return;const p=photos[cur],r=pv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
  if(drag.t){drag.t.ref.placed=true;drag.t.ref.x=Math.max(.05,Math.min(.95,drag.ox+x-drag.x));drag.t.ref.y=Math.max(.04,Math.min(.92,drag.oy+y-drag.y))}else{p.dx=drag.ox+x-drag.x;p.dy=drag.oy+y-drag.y;clampPan(p)}draw()});
 ['pointerup','pointercancel'].forEach(ev=>pv.addEventListener(ev,e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;drag=null}));
