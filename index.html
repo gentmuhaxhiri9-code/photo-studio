@@ -163,16 +163,18 @@ nav svg{width:22px;height:22px}
     <p class="mute" id="lkNote" style="margin-bottom:0"></p>
   </div>
   <h2>Gemini prompt</h2>
-  <p class="mute" style="margin-top:0">This is what Gemini is told to do when you tap "Clean up with Gemini". You can change it.</p>
+  <p class="mute" style="margin-top:0">This is what Gemini is told to do when you tap "Clean up with Gemini". Pick a style, or change the text yourself.</p>
+  <div class="chips" id="gemStyles" style="margin-bottom:8px"></div>
+  <p class="mute" id="gemStyleNote" style="margin:0 0 8px"></p>
   <textarea id="gemPrompt" rows="9" aria-label="Gemini prompt"></textarea>
-  <button id="gemReset" style="width:100%;margin-top:8px">Restore the original prompt</button>
+  <button id="gemReset" style="width:100%;margin-top:8px">Restore this style's prompt</button>
   <label class="check" style="border:0"><input type="checkbox" id="gemProps"><span>Add props: Gemini adds 1–2 small props (sunglasses, a small handbag, a magazine or shoes) in the empty rug space</span></label>
   <h2>Automatic clean-up (paid)</h2>
   <div class="card">
     <p class="mute" style="margin:0 0 8px" id="keyNote"></p>
     <input type="password" id="gemKey" placeholder="Paste your Gemini key here" autocomplete="off" aria-label="Gemini key">
     <div class="row" style="margin-top:8px"><button id="keySave" class="grow primary">Save key</button><button id="keyDel" class="grow">Remove key</button></div>
-    <label class="lbl" for="gemPad" style="margin-top:0">Extra rug around the clothes (Gemini)</label>
+    <label class="lbl" for="gemPad" style="margin-top:0">Extra rug around the clothes (Clean-up style only)</label>
     <select id="gemPad"><option value="0">Off (keep the photo as it is)</option><option value="0.07">A little</option><option value="0.13">Medium</option><option value="0.2">A lot</option></select>
     <p class="mute" style="margin:8px 0 0">The key is kept only on this phone. Photos you clean up are sent to Google.</p>
   </div>
@@ -260,6 +262,25 @@ Then make these improvements:
 - Creases and light: gently smooth harsh fold creases. Use bright, soft daylight from the side with light, clean shadows, so the rug looks pure white and dark or coloured clothes keep rich, crisp texture.
 
 Final check: compare with the original photo. Every garment must look exactly the same as before — same colour, shape and details. Fix anything that changed before finishing.`;
+const GEM_PRO=`Create a completely NEW, scroll-stopping Instagram product photo of these exact clothes, shot by a top commercial fashion photographer for a luxury boutique. Use this photo only to see what the clothes look like — do not copy its layout, angle or light.
+
+Lighting: professional studio lighting — a large soft key light from the upper left, gentle fill light from the right, and soft, natural shadows under the clothes for depth. Bright, clean and luminous, with a subtle warm glow that makes the fabric look rich and inviting. No dull, grey or flat areas.
+
+Background: a bright, pure white fluffy rug, clean and premium.
+
+Styling: the main piece is the hero — large, centred and perfectly laid out, so the buyer sees it first. Style the rest of the outfit around it like a professional stylist: elegant angles, natural folds and balanced white space. The whole look should feel desirable, cosy and expensive — something people want to buy right away.
+
+Quality: ultra sharp and crisp, so stitching, zipper, pattern and fabric texture are clearly visible up close. Rich true-to-life colours, high-end magazine finish.
+
+The clothes must be the exact same items:
+- Same colours and shades (black stays true black, never navy or grey), pattern, prints, logos, fabric texture, zippers and details.
+- Same cut and fit: wide-leg pants stay wide-leg, slim stays slim, cropped stays cropped. Same length.
+- Same number of buttons and pockets. Do not invent details that cannot be seen in the original photo.
+- Never add or remove a garment.
+
+Remove lint, specks, tags, stickers and hangers. Nothing may be cut off at the edges.`;
+const gemBase=()=>S.gemStyle==='pro'?GEM_PRO:GEM_DEF;
+const GEM_STYLES=[['pro','Pro re-shoot'],['clean','Clean-up']],GEM_NOTES={pro:'Gemini makes a brand-new, eye-catching photo: new layout and studio light. Check that each item still looks like the real one.',clean:'Gemini cleans up your photo and keeps your layout.'};
 const PROPS_LINE=`- Add props (only after the clean-up above, so these are the only extra items in the photo): style the flat lay with 1–2 small, elegant props in the empty rug space (for example sunglasses, a small handbag, a magazine or shoes) in neutral colours that match the outfit. Never let props cover or touch the clothes.`;
 const NAMES=['Pantolla','Xhamper','Pallto','Jakne','Fustan','Këmishë','Bluzë','Fund','Kostum','Çantë','Çizme','Këpucë'];
 const COLORS={cream:{bg:'#F6F1E8',name:'#6B5A3A',price:'#1D1A17',edge:'#D9CDB6',label:'Cream'},white:{bg:'#FFFFFF',name:'#6B5A3A',price:'#1D1A17',edge:'#E2DDD5',label:'White'},black:{bg:'#1D1A17',name:'#C9B48A',price:'#FFFFFF',edge:'#1D1A17',label:'Black'}};
@@ -270,7 +291,7 @@ const SPOTS=[[.24,.22],[.76,.26],[.26,.72],[.76,.74]];
 const CHECKS=['No mirror, nothing else in the corners','Hangers off, tags tucked inside','Everything steamed or smoothed flat','Same background as always (white fluffy rug)','Props placed: shoes, bag, sunglasses, magazine','Phone flat, straight above the clothes','Every item fully inside the frame','Daylight from a window, no flash, lamps off'];
 let S=JSON.parse(JSON.stringify(DEF)),photos=[],cur=-1,before=false,lookSel='ana',db=null,uid=null,dl=null,saveT=0;
 try{const l=JSON.parse(localStorage.getItem('ps-settings')||'null');if(l&&l.looks)S=Object.assign(S,l)}catch(e){}
-const migrate=()=>{if(!S.v2){S.outW='best';S.v2=1}S.looks.forEach(l=>{if(l.name==='Ana bright')l.name='Bright'});if(!Array.isArray(S.names))S.names=[];if(!S.v4){S.v4=1;S.looks=S.looks.filter(l=>!l.auto);delete S.refs;if(!S.looks.some(l=>l.id==='orig'))S.looks.push({...DEF.looks.find(l=>l.id==='orig')});if(!S.looks.find(l=>l.id===S.def))S.def=S.looks[0].id}if(!S.logo)S.logo={text:'',on:false};if(!S.v6){S.v6=1;S.logo.on=false}if(!S.v7){S.v7=1;S.gem=''}if(!S.v5){S.v5=1;const o=S.looks.find(l=>l.id==='orig')||{...DEF.looks[0]};S.looks=[o,...S.looks.filter(l=>l.id!=='orig')];S.def='orig'}};migrate();
+const migrate=()=>{if(!S.v2){S.outW='best';S.v2=1}S.looks.forEach(l=>{if(l.name==='Ana bright')l.name='Bright'});if(!Array.isArray(S.names))S.names=[];if(!S.v4){S.v4=1;S.looks=S.looks.filter(l=>!l.auto);delete S.refs;if(!S.looks.some(l=>l.id==='orig'))S.looks.push({...DEF.looks.find(l=>l.id==='orig')});if(!S.looks.find(l=>l.id===S.def))S.def=S.looks[0].id}if(!S.logo)S.logo={text:'',on:false};if(!S.v6){S.v6=1;S.logo.on=false}if(!S.v7){S.v7=1;S.gem=''}if(!S.v8){S.v8=1;S.gemStyle='pro';S.gem=''}if(!S.v5){S.v5=1;const o=S.looks.find(l=>l.id==='orig')||{...DEF.looks[0]};S.looks=[o,...S.looks.filter(l=>l.id!=='orig')];S.def='orig'}};migrate();
 const look=id=>S.looks.find(l=>l.id===id)||S.looks[0];
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.remove('undo');e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
 function toastUndo(t,fn){const e=$('toast');e.textContent=t;const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{e.classList.remove('on','undo');fn()};e.append(b);e.classList.add('on','undo');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on','undo'),6000)}
@@ -434,10 +455,10 @@ function renderLooks(){if(!S.looks.find(l=>l.id===lookSel))lookSel=S.looks[0].id
  SLIDERS.forEach(([k,lab,mn,mx])=>{const lb=document.createElement('div');lb.className='lbl';const t=document.createElement('label');t.htmlFor='lk-'+k;t.textContent=lab;const o=document.createElement('output');const show=()=>o.textContent=k==='w'?(L.w>0?'warmer +'+L.w:L.w<0?'cooler '+L.w:'neutral'):k==='sh'?L.sh:(L[k]-100>0?'+':'')+(L[k]-100);show();lb.append(t,o);
   const r=document.createElement('input');r.type='range';r.id='lk-'+k;r.min=mn;r.max=mx;r.step=1;r.value=L[k];r.oninput=()=>{L[k]=+r.value;show();persist();draw()};sl.append(lb,r)});
  $('lkNote').textContent=L.id===S.def?'New photos start with this look.':'';$('lkDel').disabled=S.looks.length<2;$('lkDefault').disabled=L.id===S.def;
- $('gemPrompt').value=S.gem||GEM_DEF;$('gemProps').checked=!!S.gemProps;$('closeOn').checked=S.close!==false;$('outW').value=String(S.outW);renderKey()}
+ chipRow($('gemStyles'),GEM_STYLES,S.gemStyle||'clean',v=>{S.gemStyle=v;S.gem='';persist();renderLooks()});$('gemStyleNote').textContent=GEM_NOTES[S.gemStyle||'clean'];$('gemPrompt').value=S.gem||gemBase();$('gemProps').checked=!!S.gemProps;$('closeOn').checked=S.close!==false;$('outW').value=String(S.outW);renderKey()}
 $('gemProps').onchange=e=>{S.gemProps=e.target.checked;persist();toast(S.gemProps?'Gemini will add props':'No props')};
-$('gemPrompt').oninput=e=>{S.gem=e.target.value.trim()===GEM_DEF.trim()?'':e.target.value;persist()};
-$('gemReset').onclick=()=>{S.gem='';persist();$('gemPrompt').value=GEM_DEF;toast('Original prompt restored')};
+$('gemPrompt').oninput=e=>{S.gem=e.target.value.trim()===gemBase().trim()?'':e.target.value;persist()};
+$('gemReset').onclick=()=>{S.gem='';persist();$('gemPrompt').value=gemBase();toast('Prompt restored')};
 /* ---------- automatic Gemini clean-up (paid, key kept only on this phone) ---------- */
 const GEM_MODEL='gemini-nano-banana-2.1';
 const getKey=()=>{try{return localStorage.getItem('ps-gem-key')||''}catch(e){return''}};
@@ -457,7 +478,7 @@ async function gemCall(key,body){let last=null;for(const ver of['v1','v1beta']){
  try{const r=await fetch('https://generativelanguage.googleapis.com/'+ver+'/models/'+GEM_MODEL+':generateContent',{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:ac.signal});
   if(r.ok)return await r.json();last={status:r.status,text:await r.text().catch(()=>'')};if(r.status!==404&&r.status!==400)break}finally{clearTimeout(to)}}
  const e=new Error('gemini');e.info=last;throw e}
-async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,pad=padOf(),img=await b64jpeg(src,pad),t0=((S.gem||'').trim()||GEM_DEF)+(S.gemProps?String.fromCharCode(10)+PROPS_LINE:'');
+async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,pad=S.gemStyle==='pro'?0:padOf(),img=await b64jpeg(src,pad),t0=((S.gem||'').trim()||gemBase())+(S.gemProps?String.fromCharCode(10)+PROPS_LINE:'');
  const t=pad>0?'IMPORTANT FIRST STEP: this photo has a plain flat-colour border added around all four edges. Seamlessly fill that whole border with matching white fluffy rug, continuing the rug texture and light, so it looks like one natural photo taken from further away. Keep the clothes at their current size and position in the frame: do not enlarge, crop or move them to fill the space.'+String.fromCharCode(10,10)+t0:t0;
  const body={contents:[{parts:[{text:t},{inline_data:{mime_type:'image/jpeg',data:img.data}}]}],generationConfig:{responseModalities:['IMAGE'],imageConfig:{aspectRatio:img.ratio,imageSize:S.gemSize||'2K'}}};
  let j;try{j=await gemCall(key,body)}catch(e){if(e.info&&e.info.status===429){await new Promise(r=>setTimeout(r,20000));j=await gemCall(key,body)}else throw e}
@@ -474,7 +495,7 @@ async function aiRun(idx){const key=getKey();if(!key||aiBusy)return;aiBusy=true;
  try{await Promise.all([work(),work(),work()].slice(0,Math.min(3,idx.length)))}finally{aiBusy=false;btns.forEach(b=>b.disabled=false);renderStudio()}
  toast(bad?(bad===idx.length?why(err):bad+' photo(s) failed. '+why(err)):(idx.length>1?'All '+idx.length+' photos cleaned':'Photo cleaned. Hold "before" to compare.'))}
 $('gemAll').onclick=()=>aiRun(photos.map((_,i)=>i).filter(i=>!photos[i].ai));
-$('gem').onclick=async()=>{const p=photos[cur];if(!p)return;if(getKey()){aiRun([cur]);return}const t=(S.gem||'').trim()||GEM_DEF;let copied=false;
+$('gem').onclick=async()=>{const p=photos[cur];if(!p)return;if(getKey()){aiRun([cur]);return}const t=(S.gem||'').trim()||gemBase();let copied=false;
  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(()=>{});copied=true}}catch(e){}
  if(!copied){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();try{copied=document.execCommand('copy')}catch(e){}a.remove()}
  const files=p.file?[p.file]:[];
