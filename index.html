@@ -169,6 +169,10 @@ nav svg{width:22px;height:22px}
   <textarea id="gemPrompt" rows="9" aria-label="Gemini prompt"></textarea>
   <button id="gemReset" style="width:100%;margin-top:8px">Restore this style's prompt</button>
   <label class="check" style="border:0"><input type="checkbox" id="gemProps"><span>Add props: Gemini adds 1–2 small props (sunglasses, a small handbag, a magazine or shoes) in the empty rug space</span></label>
+  <h2>Your rug</h2>
+  <p class="mute" style="margin-top:0">Add one photo of your empty rug, taken from above with nothing on it. Gemini copies it every time, so all your photos have the same rug.</p>
+  <div class="row" style="align-items:center"><img id="rugImg" alt="Your rug" style="width:64px;height:64px;object-fit:cover;border-radius:10px;display:none"><button id="rugPick" class="grow">Add rug photo</button><button id="rugDel" class="grow" hidden>Remove</button></div>
+  <input type="file" id="rugFile" accept="image/*" hidden>
   <h2>Automatic clean-up (paid)</h2>
   <div class="card">
     <p class="mute" style="margin:0 0 8px" id="keyNote"></p>
@@ -480,7 +484,8 @@ async function gemCall(key,body){let last=null;for(const ver of['v1','v1beta']){
  const e=new Error('gemini');e.info=last;throw e}
 async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,pro=S.gemStyle==='pro',pp=padOf(),pad=pro?0:pp,img=await b64jpeg(src,pad),t0=((S.gem||'').trim()||gemBase())+(pro&&pp>0?String.fromCharCode(10,10)+'Framing: show the whole outfit smaller in the frame, with a wide empty white rug border of about '+({0.07:'15',0.13:'20',0.2:'30'}[pp]||'20')+'% on every side. Nothing may touch the edges.':'')+(S.gemProps?String.fromCharCode(10)+PROPS_LINE:'');
  const t=pad>0?'IMPORTANT FIRST STEP: this photo has a plain flat-colour border added around all four edges. Seamlessly fill that whole border with matching white fluffy rug, continuing the rug texture and light, so it looks like one natural photo taken from further away. Keep the clothes at their current size and position in the frame: do not enlarge, crop or move them to fill the space.'+String.fromCharCode(10,10)+t0:t0;
- const body={contents:[{parts:[{text:t},{inline_data:{mime_type:'image/jpeg',data:img.data}}]}],generationConfig:{responseModalities:['IMAGE'],imageConfig:{aspectRatio:img.ratio,imageSize:S.gemSize||'2K'}}};
+ const rugTxt=rug?String.fromCharCode(10,10)+'BACKGROUND: the second image is a photo of the shop\'s own rug. The background must be exactly this rug — same colour, fur length, fur texture and look. Take nothing else from the second image.':'',reqParts=[{text:t+rugTxt},{inline_data:{mime_type:'image/jpeg',data:img.data}}];if(rug)reqParts.push({inline_data:{mime_type:'image/jpeg',data:rug}});
+ const body={contents:[{parts:reqParts}],generationConfig:{responseModalities:['IMAGE'],imageConfig:{aspectRatio:img.ratio,imageSize:S.gemSize||'2K'}}};
  let j;try{j=await gemCall(key,body)}catch(e){if(e.info&&e.info.status===429){await new Promise(r=>setTimeout(r,20000));j=await gemCall(key,body)}else throw e}
  const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[],im=parts.filter(x=>!x.thought).map(x=>x.inlineData||x.inline_data).filter(Boolean).pop();
  if(!im){const e=new Error('noimage');e.info={status:'noimage'};throw e}
@@ -578,8 +583,16 @@ async function restore(){idb=await openDB();try{if(navigator.storage&&navigator.
   cur=Math.max(0,Math.min(m.cur||0,photos.length-1));if(photos.length){renderStudio();toast(photos.length+' photo'+(photos.length>1?'s':'')+' from your last batch')}}}catch(e){}}
  restoring=false;keep()}
 $('newBatch').onclick=async()=>{if(photos.length&&!confirm('Remove all '+photos.length+' photos from the app and start again? Photos you already saved stay in your Photos app.'))return;photos=[];cur=-1;if(idb){try{await req(tx('files','readwrite').clear());await req(tx('meta','readwrite').delete('batch'))}catch(e){}}renderStudio();toast('Ready for a new batch')};
+/* ---------- the shop's own rug: one photo, sent to Gemini with every clean-up ---------- */
+let rug=null;
+function renderRug(){$('rugImg').style.display=rug?'':'none';if(rug)$('rugImg').src='data:image/jpeg;base64,'+rug;$('rugPick').textContent=rug?'Change rug photo':'Add rug photo';$('rugDel').hidden=!rug}
+async function loadRug(){if(idb){try{rug=await req(tx('meta','readonly').get('rug'))||null}catch(e){}}renderRug()}
+$('rugPick').onclick=()=>$('rugFile').click();
+$('rugFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const bmp=await decode(f),k=Math.min(1,1024/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);if(bmp.close)bmp.close();
+ rug=c.toDataURL('image/jpeg',.85).split(',')[1];if(idb)await req(tx('meta','readwrite').put(rug,'rug'));renderRug();toast('Rug photo saved')}catch(err){toast('Could not open that photo')}};
+$('rugDel').onclick=async()=>{rug=null;if(idb){try{await req(tx('meta','readwrite').delete('rug'))}catch(e){}}renderRug();toast('Rug photo removed')};
 renderStudio();
-restore();
+restore().then(loadRug);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
