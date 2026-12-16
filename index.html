@@ -304,18 +304,19 @@ function drawLogo(ctx,w,h,text){const t=text.trim().toUpperCase(),f=w*.0412,sp=f
  ctx.fillStyle='rgba(255,255,255,.85)';[[x0-gap-L],[x0+tot+gap]].forEach(([x])=>ctx.fillRect(x-ow,ly-lw/2-ow,L+2*ow,lw+2*ow));ctx.fillStyle='#1D1A17';[[x0-gap-L],[x0+tot+gap]].forEach(([x])=>ctx.fillRect(x,ly-lw/2,L,lw));
  ctx.lineJoin='round';ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=w*.0047;let x=x0;[...t].forEach((c,i)=>{ctx.strokeText(c,x,y);x+=ws[i]+sp});x=x0;ctx.fillStyle='#1D1A17';[...t].forEach((c,i)=>{ctx.fillText(c,x,y);x+=ws[i]+sp});ctx.restore()}
 const fmtP=t=>{t=String(t||'').trim();if(!t)return'';return/[€$£]|lek|chf/i.test(t)?t:t.replace(',','.')+'€'};
-const tagLogo=()=>!!(S.logo&&S.logo.text&&S.logo.text.trim()&&S.logo.tag!==false);
+// The logo shows under the price only when there is a price.
+const tagLogo=rows=>!!(S.logo&&S.logo.text&&S.logo.text.trim()&&S.logo.tag!==false&&rows.some(r=>r&&String(r.price||'').trim()));
 const isBold=()=>S.tag.style==='bold';
-function boldM(kind,n){const k=kind==='each'?.72:kind==='list'?.62:1,nf=10*k,pf=30*k,lf=6.5*k,g1=4*k,g2=7*k,row=nf+g1+pf*.74,h=(kind==='list'?n*row+(n-1)*8*k:row)+(tagLogo()?g2+lf:0);return{k,nf,pf,lf,g1,g2,row,h}}
-function drawBold(ctx,cx,cy,kind,rows,U){const M=boldM(kind,rows.length),T=cy-M.h*U/2,spL=(t,x,y,sp)=>{[...t].forEach(c=>{ctx.fillText(c,x,y);x+=ctx.measureText(c).width+sp})},wd=(t,sp)=>[...t].reduce((a,c)=>a+ctx.measureText(c).width,0)+sp*(t.length-1);
+function boldM(kind,rows){const n=rows.length;const k=kind==='each'?.72:kind==='list'?.62:1,nf=10*k,pf=30*k,lf=6.5*k,g1=4*k,g2=7*k,row=nf+g1+pf*.74,h=(kind==='list'?n*row+(n-1)*8*k:row)+(tagLogo(rows)?g2+lf:0);return{k,nf,pf,lf,g1,g2,row,h}}
+function drawBold(ctx,cx,cy,kind,rows,U){const M=boldM(kind,rows),T=cy-M.h*U/2,spL=(t,x,y,sp)=>{[...t].forEach(c=>{ctx.fillText(c,x,y);x+=ctx.measureText(c).width+sp})},wd=(t,sp)=>[...t].reduce((a,c)=>a+ctx.measureText(c).width,0)+sp*(t.length-1);
  const items=[];let y=T;(kind==='list'?rows:rows.slice(0,1)).forEach((r,i)=>{if(i)y+=8*M.k*U;const nm=String(r.name||'').toUpperCase(),pr=fmtP(r.price);y+=M.nf*U;if(nm)items.push({t:nm,y,font:'400 '+M.nf*U+'px Montserrat,sans-serif',sp:M.nf*U*.35,col:'#4a3f30'});y+=M.g1*U+M.pf*.74*U;if(pr)items.push({t:pr,y,font:'700 '+M.pf*U+'px Montserrat,sans-serif',sp:-M.pf*U*.02,col:'#1D1A17'})});
- if(tagLogo()){y+=M.g2*U+M.lf*U;items.push({t:S.logo.text.trim().toUpperCase(),y,font:'600 '+M.lf*U+'px Montserrat,sans-serif',sp:M.lf*U*.35,col:'#8a7a5e'})}
+ if(tagLogo(rows)){y+=M.g2*U+M.lf*U;items.push({t:S.logo.text.trim().toUpperCase(),y,font:'600 '+M.lf*U+'px Montserrat,sans-serif',sp:M.lf*U*.35,col:'#8a7a5e'})}
  let bw=0;items.forEach(it=>{ctx.font=it.font;it.w=wd(it.t,it.sp);bw=Math.max(bw,it.w)});const L=cx-bw/2;
  ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.shadowColor='rgba(255,255,255,.9)';ctx.shadowBlur=9*U;items.forEach(it=>{ctx.font=it.font;ctx.fillStyle=it.col;spL(it.t,L,it.y,it.sp);spL(it.t,L,it.y,it.sp)});ctx.restore()}
-function tagBox(kind,n){if(isBold()){const M=boldM(kind,n);return{w:kind==='each'?80:kind==='list'?110:115,h:M.h,st:0}}const B=kind==='each'?{w:62,h:80,st:18}:kind==='list'?{w:112,h:30+n*31,st:22}:{w:76,h:98,st:22};if(tagLogo())B.h+=kind==='each'?12:15;return B}
+function tagBox(kind,rows){const n=rows.length;if(isBold()){const M=boldM(kind,rows);return{w:kind==='each'?80:kind==='list'?110:115,h:M.h,st:0}}const B=kind==='each'?{w:62,h:80,st:18}:kind==='list'?{w:112,h:30+n*31,st:22}:{w:76,h:98,st:22};if(tagLogo(rows))B.h+=kind==='each'?12:15;return B}
 function spaced(ctx,t,x,y,sp){const ws=[...t].map(c=>ctx.measureText(c).width),tot=ws.reduce((a,b)=>a+b,0)+sp*(ws.length-1);let cx=x-tot/2;ctx.textAlign='left';[...t].forEach((c,i)=>{ctx.fillText(c,cx,y);cx+=ws[i]+sp});ctx.textAlign='center';return tot}
 function fitFont(ctx,t,w,px,weight,fam,spEm){let f=px;for(;f>3;f-=.25){ctx.font=weight+' '+f+'px '+fam;const tw=[...t].reduce((a,c)=>a+ctx.measureText(c).width,0)+f*spEm*(t.length-1);if(tw<=w)break}return f}
-function drawTag(ctx,cx,cy,kind,rows,U,rot){if(isBold())return drawBold(ctx,cx,cy,kind,rows,U);const C=COLORS[S.tag.color]||COLORS.cream,B=tagBox(kind,rows.length),w=B.w*U,h=B.h*U,st=B.st*U;
+function drawTag(ctx,cx,cy,kind,rows,U,rot){if(isBold())return drawBold(ctx,cx,cy,kind,rows,U);const C=COLORS[S.tag.color]||COLORS.cream,B=tagBox(kind,rows),w=B.w*U,h=B.h*U,st=B.st*U;
  ctx.save();ctx.translate(cx,cy);if(S.tag.tilt)ctx.rotate(rot*Math.PI/180);const L=-w/2,T=-h/2;
  ctx.save();ctx.shadowColor='rgba(0,0,0,.16)';ctx.shadowBlur=10*U;ctx.shadowOffsetY=3*U;ctx.beginPath();ctx.moveTo(L+.2*w,T);ctx.lineTo(L+.8*w,T);ctx.lineTo(L+w,T+.16*h*(kind==='list'?.6:1));ctx.lineTo(L+w,T+h);ctx.lineTo(L,T+h);ctx.lineTo(L,T+.16*h*(kind==='list'?.6:1));ctx.closePath();ctx.fillStyle=C.bg;ctx.fill();ctx.restore();
  if(S.tag.color==='white'){ctx.strokeStyle=C.edge;ctx.lineWidth=U*.8;ctx.stroke()}
@@ -323,14 +324,14 @@ function drawTag(ctx,cx,cy,kind,rows,U,rot){if(isBold())return drawBold(ctx,cx,c
  ctx.textAlign='center';ctx.textBaseline='alphabetic';const nameFam='Montserrat,sans-serif',priceFam='Cinzel,Georgia,serif',inner=w-12*U;
  const one=(r,y,np,pp)=>{const nm=String(r.name||'').toUpperCase(),pr=fmtP(r.price);let yy=y;if(nm){const f=fitFont(ctx,nm,inner,np*U,'600',nameFam,.2);ctx.fillStyle=C.name;spaced(ctx,nm,0,yy+f,f*.2);yy+=f+(kind==='list'?4:10)*U}if(pr){const f=fitFont(ctx,pr,inner,pp*U,'600',priceFam,0);ctx.fillStyle=C.price;ctx.fillText(pr,0,yy+f*.78);yy+=f*.8}return yy};
  if(kind==='list'){let y=hy+10*U;rows.forEach(r=>{y=one(r,y,6.5,15)+9*U})}else one(rows[0]||{},hy+(kind==='each'?12:14)*U,kind==='each'?6:7,kind==='each'?16:21);
- if(tagLogo()){const k=kind==='each'?.8:1,f=8.5*k*U,t=S.logo.text.trim().toUpperCase(),y=T+h-10*k*U;ctx.font='600 '+f+'px Cinzel,Georgia,serif';ctx.fillStyle=C.price;const tw=spaced(ctx,t,0,y,f*.42),Lw=7*k*U,g=4*k*U,ly=y-f*.36;ctx.fillRect(-tw/2-g-Lw,ly-.4*U,Lw,.8*U);ctx.fillRect(tw/2+g,ly-.4*U,Lw,.8*U)}
+ if(tagLogo(rows)){const k=kind==='each'?.8:1,f=8.5*k*U,t=S.logo.text.trim().toUpperCase(),y=T+h-10*k*U;ctx.font='600 '+f+'px Cinzel,Georgia,serif';ctx.fillStyle=C.price;const tw=spaced(ctx,t,0,y,f*.42),Lw=7*k*U,g=4*k*U,ly=y-f*.36;ctx.fillRect(-tw/2-g-Lw,ly-.4*U,Lw,.8*U);ctx.fillRect(tw/2+g,ly-.4*U,Lw,.8*U)}
  ctx.restore()}
-function tags(p){if(p.mode==='none')return[];const it=p.items.filter(r=>r.name||r.price);if(p.mode==='one')return[{kind:'one',rows:[p.items[0]||{}],x:p.items[0]?.x??.78,y:p.items[0]?.y??.8,rot:-7,ref:p.items[0]}];
+function tags(p){if(p.mode==='none')return[];const it=p.items.filter(r=>r.name||r.price);if(p.mode==='one')return(p.items[0]&&(p.items[0].name||p.items[0].price))?[{kind:'one',rows:[p.items[0]||{}],x:p.items[0]?.x??.78,y:p.items[0]?.y??.8,rot:-7,ref:p.items[0]}]:[];
  if(p.mode==='list')return it.length?[{kind:'list',rows:it,x:p.list.x,y:p.list.y,rot:-5,ref:p.list}]:[];
  return p.items.map((r,i)=>(r.name||r.price)?{kind:'each',rows:[r],x:r.x,y:r.y,rot:[-7,5,-4,6][i%4],ref:r}:null).filter(Boolean)}
 function render(cv,p,W,opt={}){const src=opt.src||(opt.before&&p.orig&&p.orig.src)||p.src,q={...p,src};const[w,h]=dims(q,W);cv.width=w;cv.height=h;const ctx=cv.getContext('2d',{willReadFrequently:true});const G=geo(q,w,h);
  ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(w/2+p.dx*w,h/2+p.dy*h);ctx.rotate(G.a);ctx.scale(G.s,G.s);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(src,-src.width/2,-src.height/2);ctx.restore();
- if(opt.before)return;adjust(ctx,w,h,look(p.look));edits(ctx,w,h,p.adj);if(opt.bare)return;if(logoOn(p))drawLogo(ctx,w,h,S.logo.text);const U=w/360*S.tag.size/100;tags(p).forEach(t=>{const B=tagBox(t.kind,t.rows.length);drawTag(ctx,t.x*w,t.y*h+B.st*U/2,t.kind,t.rows,U,t.rot)})}
+ if(opt.before)return;adjust(ctx,w,h,look(p.look));edits(ctx,w,h,p.adj);if(opt.bare)return;if(logoOn(p))drawLogo(ctx,w,h,S.logo.text);const U=w/360*S.tag.size/100;tags(p).forEach(t=>{const B=tagBox(t.kind,t.rows);drawTag(ctx,t.x*w,t.y*h+B.st*U/2,t.kind,t.rows,U,t.rot)})}
 
 /* ---------- studio ---------- */
 const pv=$('pv');let raf=0;
@@ -380,7 +381,7 @@ $('reset').onclick=async()=>{const p=photos[cur];if(p.orig){let src=p.orig.src;i
 $('useAll').onclick=()=>{const p=photos[cur];photos.forEach(o=>{if(o===p)return;o.mode=p.mode;o.look=p.look;o.items=p.items.map(r=>({...r}));o.list={...p.list};clampPan(o)});renderThumbs();toast('Copied to all '+photos.length+' photos')};
 let drag=null;const pts=new Map();let pinch=null;
 function hitTag(p,cx,cy){const r=pv.getBoundingClientRect(),x=(cx-r.left)/r.width,y=(cy-r.top)/r.height,U=S.tag.size/100;let hit=null,best=1e9;
- tags(p).forEach(t=>{const B=tagBox(t.kind,t.rows.length),hw=B.w/360*U/2+.03,hh=B.h/360*U*(r.width/r.height)/2+.03,c=t.y+B.st/360*U*(r.width/r.height)/2;if(Math.abs(x-t.x)<hw&&Math.abs(y-c)<hh){const d=Math.hypot(x-t.x,y-c);if(d<best){best=d;hit=t}}});return hit}
+ tags(p).forEach(t=>{const B=tagBox(t.kind,t.rows),hw=B.w/360*U/2+.03,hh=B.h/360*U*(r.width/r.height)/2+.03,c=t.y+B.st/360*U*(r.width/r.height)/2;if(Math.abs(x-t.x)<hw&&Math.abs(y-c)<hh){const d=Math.hypot(x-t.x,y-c);if(d<best){best=d;hit=t}}});return hit}
 // One finger on the photo scrolls the page (or drags a price tag). Two fingers zoom and move the photo.
 pv.addEventListener('touchstart',e=>{const p=photos[cur];if(!p)return;const t=e.touches[0];if(e.touches.length>1||hitTag(p,t.clientX,t.clientY))e.preventDefault()},{passive:false});
 pv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});pv.setPointerCapture(e.pointerId);
