@@ -1,5 +1,5 @@
 // Keeps the app working without internet. Bump VERSION when files change.
-const VERSION = 'ps-v31';
+const VERSION = 'ps-v32';
 const FILES = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

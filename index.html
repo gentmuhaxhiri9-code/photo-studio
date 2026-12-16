@@ -174,7 +174,7 @@ nav svg{width:22px;height:22px}
     <p class="mute" style="margin:0 0 8px" id="keyNote"></p>
     <input type="password" id="gemKey" placeholder="Paste your Gemini key here" autocomplete="off" aria-label="Gemini key">
     <div class="row" style="margin-top:8px"><button id="keySave" class="grow primary">Save key</button><button id="keyDel" class="grow">Remove key</button></div>
-    <label class="lbl" for="gemPad" style="margin-top:0">Extra rug around the clothes (Clean-up style only)</label>
+    <label class="lbl" for="gemPad" style="margin-top:0">Extra rug around the clothes</label>
     <select id="gemPad"><option value="0">Off (keep the photo as it is)</option><option value="0.07">A little</option><option value="0.13">Medium</option><option value="0.2">A lot</option></select>
     <p class="mute" style="margin:8px 0 0">The key is kept only on this phone. Photos you clean up are sent to Google.</p>
   </div>
@@ -478,7 +478,7 @@ async function gemCall(key,body){let last=null;for(const ver of['v1','v1beta']){
  try{const r=await fetch('https://generativelanguage.googleapis.com/'+ver+'/models/'+GEM_MODEL+':generateContent',{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:ac.signal});
   if(r.ok)return await r.json();last={status:r.status,text:await r.text().catch(()=>'')};if(r.status!==404&&r.status!==400)break}finally{clearTimeout(to)}}
  const e=new Error('gemini');e.info=last;throw e}
-async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,pad=S.gemStyle==='pro'?0:padOf(),img=await b64jpeg(src,pad),t0=((S.gem||'').trim()||gemBase())+(S.gemProps?String.fromCharCode(10)+PROPS_LINE:'');
+async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,pro=S.gemStyle==='pro',pp=padOf(),pad=pro?0:pp,img=await b64jpeg(src,pad),t0=((S.gem||'').trim()||gemBase())+(pro&&pp>0?String.fromCharCode(10,10)+'Framing: show the whole outfit smaller in the frame, with a wide empty white rug border of about '+({0.07:'15',0.13:'20',0.2:'30'}[pp]||'20')+'% on every side. Nothing may touch the edges.':'')+(S.gemProps?String.fromCharCode(10)+PROPS_LINE:'');
  const t=pad>0?'IMPORTANT FIRST STEP: this photo has a plain flat-colour border added around all four edges. Seamlessly fill that whole border with matching white fluffy rug, continuing the rug texture and light, so it looks like one natural photo taken from further away. Keep the clothes at their current size and position in the frame: do not enlarge, crop or move them to fill the space.'+String.fromCharCode(10,10)+t0:t0;
  const body={contents:[{parts:[{text:t},{inline_data:{mime_type:'image/jpeg',data:img.data}}]}],generationConfig:{responseModalities:['IMAGE'],imageConfig:{aspectRatio:img.ratio,imageSize:S.gemSize||'2K'}}};
  let j;try{j=await gemCall(key,body)}catch(e){if(e.info&&e.info.status===429){await new Promise(r=>setTimeout(r,20000));j=await gemCall(key,body)}else throw e}
