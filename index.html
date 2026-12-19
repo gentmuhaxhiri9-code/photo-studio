@@ -257,15 +257,16 @@ const GEM_DEF=`Clean up this clothing flat-lay photo for a high-end Instagram bo
 MOST IMPORTANT — the clothes must stay real:
 - Never change, reshape or redesign any garment. Keep the exact same cut, length, fit, colour, shade, pattern, fabric texture, logos, prints, buttons, zippers, pockets and collars as in the original photo.
 - Never add or remove a garment.
+- Keep every word, letter and embroidery that is sewn or printed on the clothes (for example a small "love" embroidery) — on every colour that has it, in the same spot, same size, spelled exactly the same. Never remove, blur or rewrite it.
 - Keep waistbands, buttons, zippers, pockets and collars clearly visible. Never fold a detail out of sight.
 
 Then make these improvements:
 - Framing: zoom out slightly. Extend the white rug at the edges if needed so that every sleeve, collar and hem is fully in the photo, with a clean empty rug border of about 10–15% around the whole outfit.
-- Clutter: remove hangers, metal hooks, neck tags, price tags, barcode stickers, red strings, text, mirrors and fake leaves or flowers.
+- Clutter: remove hangers, metal hooks, neck tags, price tags, barcode stickers, red strings, mirrors and fake leaves or flowers.
 - Several colours of the same item: only if colour versions of the same top or jacket are piled on each other, show one neatly in the centre and fold the others into a tidy stack in an upper corner. Never repeat the centre colour in the stack.
 - Creases and light: gently smooth harsh fold creases. Use bright, soft daylight from the side with light, clean shadows, so the rug looks pure white and dark or coloured clothes keep rich, crisp texture.
 
-Final check: compare with the original photo. Every garment must look exactly the same as before — same colour, shape and details. Fix anything that changed before finishing.`;
+Final check: compare with the original photo. Every garment must look exactly the same as before — same colour, shape and details, with all its writing and embroidery. Fix anything that changed before finishing.`;
 const GEM_PRO=`Create a completely NEW, scroll-stopping Instagram product photo of these exact clothes, shot by a top commercial fashion photographer for a luxury boutique. Use this photo only to see what the clothes look like — do not copy its layout, angle or light.
 
 Lighting: professional studio lighting — a large soft key light from the upper left, gentle fill light from the right, and soft, natural shadows under the clothes for depth. Bright, clean and luminous, with a subtle warm glow that makes the fabric look rich and inviting. No dull, grey or flat areas.
@@ -281,8 +282,9 @@ The clothes must be the exact same items:
 - Same cut and fit: wide-leg pants stay wide-leg, slim stays slim, cropped stays cropped. Same length.
 - Same number of buttons and pockets. Do not invent details that cannot be seen in the original photo.
 - Never add or remove a garment.
+- Keep every word, letter and embroidery that is sewn or printed on the clothes (for example a small "love" embroidery) — on every colour that has it, in the same spot, same size, spelled exactly the same. Never remove, blur or rewrite it. Lay each item so its writing or embroidery is visible.
 
-Remove lint, specks, tags, stickers and hangers. Nothing may be cut off at the edges.`;
+Remove lint, specks, loose paper tags, stickers and hangers — only things that are not part of the clothes. Nothing may be cut off at the edges.`;
 const gemBase=()=>S.gemStyle==='pro'?GEM_PRO:GEM_DEF;
 const GEM_STYLES=[['pro','Pro re-shoot'],['clean','Clean-up']],GEM_NOTES={pro:'Gemini makes a brand-new, eye-catching photo: new layout and studio light. Check that each item still looks like the real one.',clean:'Gemini cleans up your photo and keeps your layout.'};
 const PROPS_LINE=`- Add props (only after the clean-up above, so these are the only extra items in the photo): style the flat lay with 1–2 small, elegant props in the empty rug space (for example sunglasses, a small handbag, a magazine or shoes) in neutral colours that match the outfit. Never let props cover or touch the clothes.`;
