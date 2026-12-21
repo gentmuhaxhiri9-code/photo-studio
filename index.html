@@ -119,6 +119,12 @@ nav svg{width:22px;height:22px}
     <div class="chips" id="lookChips"></div>
     <div class="row" style="margin-top:10px"><button id="gem" class="grow">✦ Clean up with Gemini</button><button id="gemAll" class="grow" hidden>✦ Clean up all</button></div>
     <p class="mute" id="gemHint" style="margin:6px 0 0"></p>
+    <div id="fixBox" class="card" style="margin-top:10px" hidden>
+      <label for="fixNote" style="font-weight:600">Something wrong? Tell Gemini what to fix</label>
+      <textarea id="fixNote" rows="2" style="margin-top:6px" placeholder="For example: remove the sunglasses. Or: the shirt is longer in real life."></textarea>
+      <div class="row" style="margin-top:8px"><button id="fixGo" class="grow">✦ Fix it</button><button id="fixUndo" class="grow" hidden>Undo fix</button></div>
+      <p class="mute" style="margin:6px 0 0">Gemini changes only what you write and keeps the rest. It checks your original photo for the real look of the clothes.</p>
+    </div>
     <details class="card fine" id="fine" style="margin-top:12px"><summary>Fine-tune this photo <small class="mute" id="fineNote"></small></summary>
       <div id="adjBox"></div>
       <div class="row" style="margin-top:12px"><button id="adjReset" class="grow">Reset sliders</button><button id="adjAll" class="grow">Copy to all photos</button></div>
@@ -388,6 +394,7 @@ function renderStudio(){keep();const has=photos.length>0;$('empty').hidden=has;$
  chipRow($('lookChips'),S.looks.map(l=>[l.id,l.name]),p.look,v=>{p.look=v;renderStudio()});
  const hk=!!getKey(),left=photos.filter(o=>!o.ai).length;$('gem').textContent=hk?(p.ai?'✦ Clean up again':'✦ Clean up with Gemini'):'✦ Clean up with Gemini';$('gemAll').hidden=!hk||photos.length<2||left<1;$('gemAll').textContent='✦ Clean up all ('+left+')';
  $('gemHint').textContent=hk?(p.ai?'Cleaned by Gemini. Hold "before" to compare with the original, or tap Reset to go back.':'Gemini cleans this photo for you, right here. About '+((S.gemSize||'2K')==='1K'?3:5)+' cents a photo.'):'Copies your prompt and sends this photo to the Gemini app. Paste the prompt there, save Gemini’s photo, then add it here with +.';
+ $('fixBox').hidden=!(hk&&p.ai&&p.orig);$('fixUndo').hidden=!p.prev;
  renderAdj(p);
  $('ang').value=p.angle;$('angO').textContent=(p.angle>0?'+':'')+p.angle+'°';$('zoom').value=p.zoom;$('zoomO').textContent=Math.round(p.zoom*100)+'%';
  const sg=$('modes');sg.textContent='';MODES.forEach(([v,l])=>{const b=document.createElement('button');b.textContent=l;b.setAttribute('aria-pressed',String(p.mode===v));b.onclick=()=>{p.mode=v;S.mode=v;persist();if(v==='each')p.items.forEach((r,i)=>{if(i>0&&r.x===p.items[0].x&&r.y===p.items[0].y){r.x=SPOTS[i%4][0];r.y=SPOTS[i%4][1]}});renderStudio()};sg.append(b)});
@@ -488,12 +495,19 @@ async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,pro=S.gemStyle
  const t=pad>0?'IMPORTANT FIRST STEP: this photo has a plain flat-colour border added around all four edges. Seamlessly fill that whole border with matching white fluffy rug, continuing the rug texture and light, so it looks like one natural photo taken from further away. Keep the clothes at their current size and position in the frame: do not enlarge, crop or move them to fill the space.'+String.fromCharCode(10,10)+t0:t0;
  const rugTxt=rug?String.fromCharCode(10,10)+'BACKGROUND: the second image is a photo of the shop\'s own rug. The background must be exactly this rug — same colour, fur length, fur texture and look. Take nothing else from the second image.':'',reqParts=[{text:t+rugTxt},{inline_data:{mime_type:'image/jpeg',data:img.data}}];if(rug)reqParts.push({inline_data:{mime_type:'image/jpeg',data:rug}});
  const body={contents:[{parts:reqParts}],generationConfig:{responseModalities:['IMAGE'],imageConfig:{aspectRatio:img.ratio,imageSize:S.gemSize||'2K'}}};
- let j;try{j=await gemCall(key,body)}catch(e){if(e.info&&e.info.status===429){await new Promise(r=>setTimeout(r,20000));j=await gemCall(key,body)}else throw e}
- const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[],im=parts.filter(x=>!x.thought).map(x=>x.inlineData||x.inline_data).filter(Boolean).pop();
+ const j=await gemSend(key,body);
+ const f=gemFile(j),src2=await loadFile(f);
+ if(!p.orig)p.orig={src:null,file:p.file};p.prev=null;Object.assign(p,{src:src2,file:f,st:null,ai:true,angle:0,zoom:1,dx:0,dy:0});if(S.looks.find(l=>l.id==='orig'))p.look='orig'}
+function gemFile(j){const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[],im=parts.filter(x=>!x.thought).map(x=>x.inlineData||x.inline_data).filter(Boolean).pop();
  if(!im){const e=new Error('noimage');e.info={status:'noimage'};throw e}
  const bin=atob(im.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const mt=im.mimeType||im.mime_type||'image/png';
- const f=new File([u8],'ai-'+Date.now()+(mt.includes('jpeg')?'.jpg':'.png'),{type:mt});const src2=await loadFile(f);
- if(!p.orig)p.orig={src:null,file:p.file};Object.assign(p,{src:src2,file:f,st:null,ai:true,angle:0,zoom:1,dx:0,dy:0});if(S.looks.find(l=>l.id==='orig'))p.look='orig'}
+ return new File([u8],'ai-'+Date.now()+(mt.includes('jpeg')?'.jpg':'.png'),{type:mt})}
+async function gemSend(key,body){try{return await gemCall(key,body)}catch(e){if(e.info&&e.info.status===429){await new Promise(r=>setTimeout(r,20000));return await gemCall(key,body)}throw e}}
+/* Fix one thing in a Gemini result: send the result + the original photo + the owner's note */
+async function aiFix(p,key,note){const cur1=await b64jpeg(p.file,0),org=await b64jpeg(p.orig.file,0);
+ const t='Edit the FIRST image. It is a product photo of clothes for an Instagram shop. Change ONLY what the shop owner asks for below. Keep everything else in the first image exactly the same: the layout, position and size of every item, the light, the white rug background, the props and all other clothes. Do not add anything new unless the owner asks for it.'+String.fromCharCode(10,10)+'The SECOND image is the original real photo of the same clothes. If the request is about a garment (for example its length, shape, colour, buttons, writing or embroidery), copy how it really looks in the second image. Take nothing else from the second image.'+String.fromCharCode(10,10)+'The shop owner asks (it may be written in Albanian): "'+note.replace(/"/g,"'")+'"';
+ const body={contents:[{parts:[{text:t},{inline_data:{mime_type:'image/jpeg',data:cur1.data}},{inline_data:{mime_type:'image/jpeg',data:org.data}}]}],generationConfig:{responseModalities:['IMAGE'],imageConfig:{aspectRatio:cur1.ratio,imageSize:S.gemSize||'2K'}}};
+ const f=gemFile(await gemSend(key,body)),src2=await loadFile(f);p.prev={file:p.file};Object.assign(p,{src:src2,file:f,st:null})}
 const why=e=>{const s=e&&e.info&&e.info.status;return s===400||s===401||s===403?'Your Gemini key is not working. Check it in Looks.':s===429?'Google is busy or your limit is reached. Try again in a minute.':s==='noimage'?'Gemini did not return a photo. Try again.':e&&e.name==='AbortError'?'Gemini took too long. Try again.':'Could not reach Gemini. Check your internet.'};
 let aiBusy=false;
 async function aiRun(idx){const key=getKey();if(!key||aiBusy)return;aiBusy=true;const btns=[$('gem'),$('gemAll')];btns.forEach(b=>b.disabled=true);let done=0,bad=0,err=null;const q=idx.map(i=>photos[i]);
@@ -501,6 +515,11 @@ async function aiRun(idx){const key=getKey();if(!key||aiBusy)return;aiBusy=true;
  toast(idx.length>1?'Sending '+idx.length+' photos to Gemini…':'Sending to Gemini…');
  try{await Promise.all([work(),work(),work()].slice(0,Math.min(3,idx.length)))}finally{aiBusy=false;btns.forEach(b=>b.disabled=false);renderStudio()}
  toast(bad?(bad===idx.length?why(err):bad+' photo(s) failed. '+why(err)):(idx.length>1?'All '+idx.length+' photos cleaned':'Photo cleaned. Hold "before" to compare.'))}
+$('fixGo').onclick=async()=>{const p=photos[cur],note=$('fixNote').value.trim(),key=getKey();if(!p||!p.ai||!p.orig||aiBusy)return;if(!note){toast('Write what Gemini should fix first');$('fixNote').focus();return}if(!key)return;
+ aiBusy=true;const btns=[$('gem'),$('gemAll'),$('fixGo'),$('fixUndo')];btns.forEach(b=>b.disabled=true);toast('Sending your fix to Gemini…');let ok=false,err=null;
+ try{await aiFix(p,key,note);ok=true}catch(e){err=e}finally{aiBusy=false;btns.forEach(b=>b.disabled=false)}
+ if(ok){$('fixNote').value='';toast('Fixed. Not happy? Tap "Undo fix".')}else toast(why(err));renderStudio()};
+$('fixUndo').onclick=async()=>{const p=photos[cur];if(!p||!p.prev)return;try{const src=await loadFile(p.prev.file);Object.assign(p,{src,file:p.prev.file,st:null});p.prev=null;renderStudio();toast('Fix undone')}catch(e){toast('Could not undo')}};
 $('gemAll').onclick=()=>aiRun(photos.map((_,i)=>i).filter(i=>!photos[i].ai));
 $('gem').onclick=async()=>{const p=photos[cur];if(!p)return;if(getKey()){aiRun([cur]);return}const t=(S.gem||'').trim()||gemBase();let copied=false;
  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(()=>{});copied=true}}catch(e){}
