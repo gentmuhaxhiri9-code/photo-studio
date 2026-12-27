@@ -273,19 +273,13 @@ Then make these improvements:
 - Creases and light: gently smooth harsh fold creases. Use bright, soft daylight from the side with light, clean shadows, so the rug looks pure white and dark or coloured clothes keep rich, crisp texture.
 
 Final check: compare with the original photo. Every garment must look exactly the same as before — same colour, shape and details, with all its writing and embroidery. Fix anything that changed before finishing.`;
-const GEM_PRO=`Turn this photo into a scroll-stopping Instagram product photo of these exact clothes, as if a top commercial fashion photographer shot it for a luxury boutique. Make the light, background and quality completely new and professional, but keep my arrangement of the clothes almost exactly as it is.
-
-Arrangement — only very small changes:
-- Every item stays in the same place, at almost the same angle and size, with the same items on top and the same parts folded or open.
-- You may only make small stylist touches: straighten a sleeve, collar, hem or strap, tidy a messy edge, smooth creases and fold lines, and move an item very slightly if it looks crooked.
-- Never swap, regroup, stack, unfold or refold items, and never move an item to another part of the photo.
-- Same camera view from above.
+const GEM_PRO=`Create a completely NEW, scroll-stopping Instagram product photo of these exact clothes, shot by a top commercial fashion photographer for a luxury boutique. Use this photo only to see what the clothes look like — do not copy its layout, angle or light.
 
 Lighting: professional studio lighting — a large soft key light from the upper left, gentle fill light from the right, and soft, natural shadows under the clothes for depth. Bright, clean and luminous, with a subtle warm glow that makes the fabric look rich and inviting. No dull, grey or flat areas.
 
 Background: a bright, pure white fluffy rug, clean and premium.
 
-Look: every item looks freshly steamed and neat, and sits softly on the rug, never cut out and pasted on. The whole photo should feel desirable, cosy and expensive — something people want to buy right away.
+Styling: the main piece is the hero — large, centred and perfectly laid out, so the buyer sees it first. Style the rest of the outfit around it like a professional stylist: elegant angles, natural folds and balanced white space. The whole look should feel desirable, cosy and expensive — something people want to buy right away.
 
 Quality: ultra sharp and crisp, so stitching, zipper, pattern and fabric texture are clearly visible up close. Rich true-to-life colours, high-end magazine finish.
 
@@ -294,11 +288,11 @@ The clothes must be the exact same items:
 - Same cut and fit: wide-leg pants stay wide-leg, slim stays slim, cropped stays cropped. Same length.
 - Same number of buttons and pockets. Do not invent details that cannot be seen in the original photo.
 - Never add or remove a garment.
-- Keep every word, letter and embroidery that is sewn or printed on the clothes (for example a small "love" embroidery) — on every colour that has it, in the same spot, same size, spelled exactly the same. Never remove, blur or rewrite it. Keep it visible.
+- Keep every word, letter and embroidery that is sewn or printed on the clothes (for example a small "love" embroidery) — on every colour that has it, in the same spot, same size, spelled exactly the same. Never remove, blur or rewrite it. Lay each item so its writing or embroidery is visible.
 
 Remove lint, specks, loose paper tags, stickers and hangers — only things that are not part of the clothes. Nothing may be cut off at the edges.`;
 const gemBase=()=>S.gemStyle==='pro'?GEM_PRO:GEM_DEF;
-const GEM_STYLES=[['pro','Pro re-shoot'],['clean','Clean-up']],GEM_NOTES={pro:'Studio light and a clean white rug. Your layout stays almost the same, with only small tidy-ups. Check that each item still looks like the real one.',clean:'Gemini cleans up your photo and keeps your layout.'};
+const GEM_STYLES=[['pro','Pro re-shoot'],['clean','Clean-up']],GEM_NOTES={pro:'Gemini makes a brand-new, eye-catching photo: new layout and studio light. Check that each item still looks like the real one.',clean:'Gemini cleans up your photo and keeps your layout.'};
 const PROPS_LINE=`- Add props (only after the clean-up above, so these are the only extra items in the photo): style the flat lay with 1–2 small, elegant props in the empty rug space (for example sunglasses, a small handbag, a magazine or shoes) in neutral colours that match the outfit. Never let props cover or touch the clothes.`;
 const NAMES=['Pantolla','Xhamper','Pallto','Jakne','Fustan','Këmishë','Bluzë','Fund','Kostum','Çantë','Çizme','Këpucë'];
 const COLORS={cream:{bg:'#F6F1E8',name:'#6B5A3A',price:'#1D1A17',edge:'#D9CDB6',label:'Cream'},white:{bg:'#FFFFFF',name:'#6B5A3A',price:'#1D1A17',edge:'#E2DDD5',label:'White'},black:{bg:'#1D1A17',name:'#C9B48A',price:'#FFFFFF',edge:'#1D1A17',label:'Black'}};
