@@ -276,13 +276,14 @@ const GEM_DEF=`Retouch this clothing photo for a high-end Instagram boutique pos
 - Same buttons (number, place and colour), pockets, collars, zippers, drawstrings and cord ends.
 - Keep every word, letter and embroidery that is sewn or printed on the clothes, in the same spot, spelled exactly the same.
 
-3. FIX ONLY THESE FLAWS:
-- Background: replace the whole floor, table or wall with one clean, bright white fluffy rug that fills the photo to every edge. If the clothes already lie on a white rug, keep it and make it clean and evenly white.
+3. MAKE IT LOOK PROFESSIONAL:
+- Light: bright, soft and even studio light over the whole photo, like a luxury online shop. No sun patches, no window shadows, no dark bands or dark corners. The whole photo must be bright from edge to edge.
+- Background: replace the whole floor, table or wall with one clean, fluffy rug in bright neutral white — never grey, blue or yellow — that fills the photo to every edge.
+- Clothes: make every item look freshly steamed and neatly laid by a stylist, while it stays in its place. Remove all fold lines, creases and wrinkles. Make necklines, collars, edges and hems straight and tidy, also on items that lie behind others. Remove lint, specks and dirt.
 - Clutter: remove paper tags, stickers, hangers, hooks, loose strings, shoes, feet and anything else that is not part of the clothes.
-- Clothes: remove lint, specks and dirt. Gently smooth hard fold creases and wrinkles, and make crooked edges, collars and hems lie neatly without moving the item.
-- Light: bright, soft daylight from the side, with soft natural shadows under the clothes, true colours and sharp fabric detail. No dark, yellow or grey areas.
+- Blend: light the clothes with the same bright light as the rug. The clothes sink softly into the fur, with a small, soft shadow right under each edge. They must never look cut out and pasted on.
 
-Final check: put the result next to my photo. Every item must be in the same place, at the same angle, with the same shape, colour, fabric and buttons. If anything moved or changed, correct it before finishing.`;
+Final check: put the result next to my photo. Every item must be in the same place, at the same angle, with the same shape, colour, fabric and buttons. The rug must be bright white with no dark shadows, and the clothes must have no creases. If something is wrong, correct it before finishing.`;
 const GEM_PRO=`Create a completely NEW, scroll-stopping Instagram product photo of these exact clothes, shot by a top commercial fashion photographer for a luxury boutique. Use this photo only to see what the clothes look like — do not copy its layout, angle or light.
 
 Lighting: professional studio lighting — a large soft key light from the upper left, gentle fill light from the right, and soft, natural shadows under the clothes for depth. Bright, clean and luminous, with a subtle warm glow that makes the fabric look rich and inviting. No dull, grey or flat areas.
@@ -506,7 +507,7 @@ async function gemCall(key,body){let last=null;for(const ver of['v1','v1beta']){
 const frameTxt=pp=>'Framing: show the whole outfit smaller in the frame, with a wide empty white rug border of about '+({0.07:'15',0.13:'20',0.2:'30'}[pp]||'20')+'% on every side. Nothing may touch the edges.';
 async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,pro=S.gemStyle==='pro',pp=padOf(),pad=pro?0:pp,img=await b64jpeg(src,pad),t0=((S.gem||'').trim()||gemBase())+(pro&&pp>0?String.fromCharCode(10,10)+frameTxt(pp):'')+(S.gemProps?String.fromCharCode(10)+PROPS_LINE:'');
  const t=pad>0?'IMPORTANT FIRST STEP: this photo has a plain flat-colour border added around all four edges. Fill that whole border with the same white fluffy rug as the rest of the finished photo, with the same texture and light and no visible line, so it looks like one natural photo taken from further away. Keep the clothes at their current size and position in the frame: do not enlarge, crop or move them to fill the space.'+String.fromCharCode(10,10)+t0:t0;
- const rugTxt=rug?String.fromCharCode(10,10)+'BACKGROUND: the second image is a photo of the shop\'s own rug. The background must be exactly this rug — same colour, fur length, fur texture and look. Take nothing else from the second image.':'',reqParts=[{text:t+rugTxt},{inline_data:{mime_type:'image/jpeg',data:img.data}}];if(rug)reqParts.push({inline_data:{mime_type:'image/jpeg',data:rug}});
+ const rugTxt=rug?String.fromCharCode(10,10)+'BACKGROUND: the second image is a photo of the shop\'s own rug. Use its fur length and fur texture for the background, in clean bright white. Do not copy any shadows, light or grey tones from it.':'',reqParts=[{text:t+rugTxt},{inline_data:{mime_type:'image/jpeg',data:img.data}}];if(rug)reqParts.push({inline_data:{mime_type:'image/jpeg',data:rugW||rug}});
  const body={contents:[{parts:reqParts}],generationConfig:{responseModalities:['IMAGE'],imageConfig:{aspectRatio:img.ratio,imageSize:S.gemSize||'2K'}}};
  const j=await gemSend(key,body);
  await putAi(p,gemFile(j))}
@@ -535,10 +536,10 @@ $('fixGo').onclick=async()=>{const p=photos[cur],note=$('fixNote').value.trim(),
  if(ok){$('fixNote').value='';toast('Fixed. Not happy? Tap "Undo fix".')}else toast(why(err));renderStudio()};
 $('fixUndo').onclick=async()=>{const p=photos[cur];if(!p||!p.prev)return;try{const src=await loadFile(p.prev.file);Object.assign(p,{src,file:p.prev.file,st:null});p.prev=null;renderStudio();toast('Fix undone')}catch(e){toast('Could not undo')}};
 $('gemAll').onclick=()=>aiRun(photos.map((_,i)=>i).filter(i=>!photos[i].ai));
-$('gem').onclick=async()=>{const p=photos[cur];if(!p)return;if(payKey()){aiRun([cur]);return}const nl=String.fromCharCode(10,10),pp=padOf(),t=((S.gem||'').trim()||gemBase())+(pp>0?nl+frameTxt(pp):'')+(S.gemProps?String.fromCharCode(10)+PROPS_LINE:'')+(rug?nl+'BACKGROUND: one of the attached images shows only my empty rug, with no clothes on it. Use exactly this rug as the background — same colour, fur length and texture. Take nothing else from that image. The other image shows the clothes. Make one photo only.':'');let copied=false;
+$('gem').onclick=async()=>{const p=photos[cur];if(!p)return;if(payKey()){aiRun([cur]);return}const nl=String.fromCharCode(10,10),pp=padOf(),t=((S.gem||'').trim()||gemBase())+(pp>0?nl+frameTxt(pp):'')+(S.gemProps?String.fromCharCode(10)+PROPS_LINE:'')+(rug?nl+'BACKGROUND: one of the attached images shows only my empty rug, with no clothes on it. Use its fur length and fur texture for the background, in clean bright white. Do not copy any shadows, light or grey tones from it. The other image shows the clothes. Make one photo only.':'');let copied=false;
  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(()=>{});copied=true}}catch(e){}
  if(!copied){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();try{copied=document.execCommand('copy')}catch(e){}a.remove()}
- const sf=p.orig?p.orig.file:p.file,one=sf?[sf]:[];let files=one;if(rug&&sf){const b=atob(rug),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const two=[sf,new File([u],'my-rug.jpg',{type:'image/jpeg'})];if(navigator.canShare&&navigator.canShare({files:two}))files=two}
+ const sf=p.orig?p.orig.file:p.file,one=sf?[sf]:[];let files=one;if(rug&&sf){const b=atob(rugW||rug),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);const two=[sf,new File([u],'my-rug.jpg',{type:'image/jpeg'})];if(navigator.canShare&&navigator.canShare({files:two}))files=two}
  if(files.length&&navigator.canShare&&navigator.share&&navigator.canShare({files})){toast('Prompt copied. Choose Gemini, then paste.');try{await navigator.share({files})}catch(e){if(e&&e.name!=='AbortError')toast('Could not open the share menu. Try again.')}}
  else toast(copied?'Prompt copied. Open Gemini, add this photo and paste.':'Open Gemini and add this photo.')};
 $('backPick').onclick=()=>$('backFile').click();
@@ -621,8 +622,14 @@ async function restore(){idb=await openDB();try{if(navigator.storage&&navigator.
  restoring=false;keep()}
 $('newBatch').onclick=async()=>{if(photos.length&&!confirm('Remove all '+photos.length+' photos from the app and start again? Photos you already saved stay in your Photos app.'))return;photos=[];cur=-1;if(idb){try{await req(tx('files','readwrite').clear());await req(tx('meta','readwrite').delete('batch'))}catch(e){}}renderStudio();toast('Ready for a new batch')};
 /* ---------- the shop's own rug: one photo, sent to Gemini with every clean-up ---------- */
-let rug=null;
-function renderRug(){$('rugImg').style.display=rug?'':'none';if(rug)$('rugImg').src='data:image/jpeg;base64,'+rug;$('rugPick').textContent=rug?'Change rug photo':'Add rug photo';$('rugDel').hidden=!rug}
+let rug=null,rugW=null;
+// Even out the rug photo (shadows, grey or yellow light) before Gemini sees it, so only the fur is copied.
+async function evenRug(){rugW=null;const src=rug;if(!src)return;try{const im=new Image();im.src='data:image/jpeg;base64,'+src;await im.decode();const w=im.naturalWidth,h=im.naturalHeight,mk=(a,b)=>{const c=document.createElement('canvas');c.width=a;c.height=b;return c},c=mk(w,h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+ const id=x.getImageData(0,0,w,h),d=id.data,N=40,sum=new Float64Array(N*N*4);for(let y=0;y<h;y++)for(let X=0;X<w;X++){const o=(y*w+X)*4,g=(Math.floor(y*N/h)*N+Math.floor(X*N/w))*4;sum[g]+=d[o];sum[g+1]+=d[o+1];sum[g+2]+=d[o+2];sum[g+3]++}
+ const m=mk(N,N),mx=m.getContext('2d'),mi=mx.createImageData(N,N);for(let i=0;i<N*N*4;i+=4){const n=sum[i+3]||1;for(let k=0;k<3;k++)mi.data[i+k]=sum[i+k]/n;mi.data[i+3]=255}mx.putImageData(mi,0,0);
+ const b=mk(w,h),bx=b.getContext('2d',{willReadFrequently:true});bx.imageSmoothingEnabled=true;bx.drawImage(m,0,0,w,h);const bd=bx.getImageData(0,0,w,h).data;for(let i=0;i<d.length;i+=4)for(let k=0;k<3;k++)d[i+k]=Math.min(255,d[i+k]*Math.min(5,224/Math.max(20,bd[i+k])));
+ x.putImageData(id,0,0);if(rug===src)rugW=c.toDataURL('image/jpeg',.88).split(',')[1]}catch(e){}}
+function renderRug(){evenRug();$('rugImg').style.display=rug?'':'none';if(rug)$('rugImg').src='data:image/jpeg;base64,'+rug;$('rugPick').textContent=rug?'Change rug photo':'Add rug photo';$('rugDel').hidden=!rug}
 async function loadRug(){if(idb){try{rug=await req(tx('meta','readonly').get('rug'))||null}catch(e){}}renderRug()}
 $('rugPick').onclick=()=>$('rugFile').click();
 $('rugFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const bmp=await decode(f),k=Math.min(1,1024/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);if(bmp.close)bmp.close();
