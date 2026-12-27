@@ -291,8 +291,33 @@ The clothes must be the exact same items:
 - Keep every word, letter and embroidery that is sewn or printed on the clothes (for example a small "love" embroidery) — on every colour that has it, in the same spot, same size, spelled exactly the same. Never remove, blur or rewrite it. Lay each item so its writing or embroidery is visible.
 
 Remove lint, specks, loose paper tags, stickers and hangers — only things that are not part of the clothes. Nothing may be cut off at the edges.`;
-const gemBase=()=>S.gemStyle==='pro'?GEM_PRO:GEM_DEF;
-const GEM_STYLES=[['pro','Pro re-shoot'],['clean','Clean-up']],GEM_NOTES={pro:'Gemini makes a brand-new, eye-catching photo: new layout and studio light. Check that each item still looks like the real one.',clean:'Gemini cleans up your photo and keeps your layout.'};
+const GEM_MINE=`Retouch this photo into a premium Instagram product photo for a luxury clothing boutique. Keep MY arrangement of the clothes, but give the photo completely new, professional light and finish.
+
+ARRANGEMENT — keep it as I laid it:
+- Every item stays in the same place, at the same angle and size, with the same items on top and the same parts folded or open.
+- Only tiny tidy-ups are allowed: straighten a collar, sleeve or hem, and smooth creases and fold lines.
+- Never swap, regroup, unfold or refold items, and never lay them out in a new way.
+- Same camera view from straight above.
+
+LIGHT — bright, soft and even:
+- Soft daylight, like a bright cloudy day, spread evenly over the whole photo from edge to edge.
+- No sunbeams, no window shadows, no diagonal shadows, no dark bands or dark corners. No shadow may fall across the clothes or the rug.
+- Only a small, soft shadow right under the edges of the clothes, so they sit naturally on the rug and never look pasted on.
+
+BACKGROUND: replace the whole floor with a clean, bright white fluffy rug. If a photo of my rug is attached, copy only its fur. Ignore any shadows or grey tones in it.
+
+FINISH: clothes look freshly steamed and neat. Sharp, clear fabric texture and true colours, like a high-end magazine.
+
+THE CLOTHES MUST STAY REAL:
+- Same shape and width: wide and boxy stays wide and boxy, batwing sleeves stay batwing, wide legs stay wide.
+- Same colours and shades, not darker and not lighter. Same fabric.
+- Same seams, buttons, pockets, cuffs and hems. Do not add a seam, band or detail that is not in my photo.
+- Keep all writing, embroidery and decorations in the same spot.
+- Never add or remove a garment.
+
+Remove paper tags, stickers, hangers, dirt, lint, shoes and feet. Nothing may be cut off at the edges.`;
+const gemBase=()=>S.gemStyle==='mine'?GEM_MINE:S.gemStyle==='pro'?GEM_PRO:GEM_DEF;
+const GEM_STYLES=[['mine','My layout'],['pro','Pro re-shoot'],['clean','Clean-up']],GEM_NOTES={mine:'Your clothes stay where you laid them. Gemini gives the photo a clean white rug, bright even light and a neat finish.',pro:'Gemini makes a brand-new, eye-catching photo: new layout and studio light. Check that each item still looks like the real one.',clean:'Gemini cleans up your photo and keeps your layout.'};
 const PROPS_LINE=`- Add props (only after the clean-up above, so these are the only extra items in the photo): style the flat lay with 1–2 small, elegant props in the empty rug space (for example sunglasses, a small handbag, a magazine or shoes) in neutral colours that match the outfit. Never let props cover or touch the clothes.`;
 const NAMES=['Pantolla','Xhamper','Pallto','Jakne','Fustan','Këmishë','Bluzë','Fund','Kostum','Çantë','Çizme','Këpucë'];
 const COLORS={cream:{bg:'#F6F1E8',name:'#6B5A3A',price:'#1D1A17',edge:'#D9CDB6',label:'Cream'},white:{bg:'#FFFFFF',name:'#6B5A3A',price:'#1D1A17',edge:'#E2DDD5',label:'White'},black:{bg:'#1D1A17',name:'#C9B48A',price:'#FFFFFF',edge:'#1D1A17',label:'Black'}};
@@ -303,7 +328,7 @@ const SPOTS=[[.24,.22],[.76,.26],[.26,.72],[.76,.74]];
 const CHECKS=['No mirror, nothing else in the corners','Hangers off, tags tucked inside','Everything steamed or smoothed flat','Same background as always (white fluffy rug)','Props placed: shoes, bag, sunglasses, magazine','Phone flat, straight above the clothes','Every item fully inside the frame','Daylight from a window, no flash, lamps off'];
 let S=JSON.parse(JSON.stringify(DEF)),photos=[],cur=-1,before=false,lookSel='ana',db=null,uid=null,dl=null,saveT=0;
 try{const l=JSON.parse(localStorage.getItem('ps-settings')||'null');if(l&&l.looks)S=Object.assign(S,l)}catch(e){}
-const migrate=()=>{if(!S.v2){S.outW='best';S.v2=1}S.looks.forEach(l=>{if(l.name==='Ana bright')l.name='Bright'});if(!Array.isArray(S.names))S.names=[];if(!S.v4){S.v4=1;S.looks=S.looks.filter(l=>!l.auto);delete S.refs;if(!S.looks.some(l=>l.id==='orig'))S.looks.push({...DEF.looks.find(l=>l.id==='orig')});if(!S.looks.find(l=>l.id===S.def))S.def=S.looks[0].id}if(!S.logo)S.logo={text:'',on:false};if(!S.v6){S.v6=1;S.logo.on=false}if(!S.v7){S.v7=1;S.gem=''}if(!S.v8){S.v8=1;S.gemStyle='pro';S.gem=''}if(S.v9&&!S.v10){S.v10=1;S.gemStyle='pro';S.gem=S.gemOld||'';delete S.gemOld;delete S.gemPay}if(!S.v5){S.v5=1;const o=S.looks.find(l=>l.id==='orig')||{...DEF.looks[0]};S.looks=[o,...S.looks.filter(l=>l.id!=='orig')];S.def='orig'}};migrate();
+const migrate=()=>{if(!S.v2){S.outW='best';S.v2=1}S.looks.forEach(l=>{if(l.name==='Ana bright')l.name='Bright'});if(!Array.isArray(S.names))S.names=[];if(!S.v4){S.v4=1;S.looks=S.looks.filter(l=>!l.auto);delete S.refs;if(!S.looks.some(l=>l.id==='orig'))S.looks.push({...DEF.looks.find(l=>l.id==='orig')});if(!S.looks.find(l=>l.id===S.def))S.def=S.looks[0].id}if(!S.logo)S.logo={text:'',on:false};if(!S.v6){S.v6=1;S.logo.on=false}if(!S.v7){S.v7=1;S.gem=''}if(!S.v8){S.v8=1;S.gemStyle='pro';S.gem=''}if(S.v9&&!S.v10){S.v10=1;S.gemStyle='pro';S.gem=S.gemOld||'';delete S.gemOld;delete S.gemPay}if(!S.v11){S.v11=1;S.gemStyle='mine';if((S.gem||'').trim())S.gemOld=S.gem;S.gem=''}if(!S.v5){S.v5=1;const o=S.looks.find(l=>l.id==='orig')||{...DEF.looks[0]};S.looks=[o,...S.looks.filter(l=>l.id!=='orig')];S.def='orig'}};migrate();
 const look=id=>S.looks.find(l=>l.id===id)||S.looks[0];
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.remove('undo');e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)};
 function toastUndo(t,fn){const e=$('toast');e.textContent=t;const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{e.classList.remove('on','undo');fn()};e.append(b);e.classList.add('on','undo');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on','undo'),6000)}
@@ -491,7 +516,7 @@ async function gemCall(key,body){let last=null;for(const ver of['v1','v1beta']){
  try{const r=await fetch('https://generativelanguage.googleapis.com/'+ver+'/models/'+GEM_MODEL+':generateContent',{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:ac.signal});
   if(r.ok)return await r.json();last={status:r.status,text:await r.text().catch(()=>'')};if(r.status!==404&&r.status!==400)break}finally{clearTimeout(to)}}
  const e=new Error('gemini');e.info=last;throw e}
-async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,pro=S.gemStyle==='pro',pp=padOf(),pad=pro?0:pp,img=await b64jpeg(src,pad),t0=((S.gem||'').trim()||gemBase())+(pro&&pp>0?String.fromCharCode(10,10)+'Framing: show the whole outfit smaller in the frame, with a wide empty white rug border of about '+({0.07:'15',0.13:'20',0.2:'30'}[pp]||'20')+'% on every side. Nothing may touch the edges.':'')+(S.gemProps?String.fromCharCode(10)+PROPS_LINE:'');
+async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,pro=(S.gemStyle||'clean')!=='clean',pp=padOf(),pad=pro?0:pp,img=await b64jpeg(src,pad),t0=((S.gem||'').trim()||gemBase())+(pro&&pp>0?String.fromCharCode(10,10)+'Framing: show the whole outfit smaller in the frame, with a wide empty white rug border of about '+({0.07:'15',0.13:'20',0.2:'30'}[pp]||'20')+'% on every side. Nothing may touch the edges.':'')+(S.gemProps?String.fromCharCode(10)+PROPS_LINE:'');
  const t=pad>0?'IMPORTANT FIRST STEP: this photo has a plain flat-colour border added around all four edges. Seamlessly fill that whole border with matching white fluffy rug, continuing the rug texture and light, so it looks like one natural photo taken from further away. Keep the clothes at their current size and position in the frame: do not enlarge, crop or move them to fill the space.'+String.fromCharCode(10,10)+t0:t0;
  const rugTxt=rug?String.fromCharCode(10,10)+'BACKGROUND: the second image is a photo of the shop\'s own rug. The background must be exactly this rug — same colour, fur length, fur texture and look. Take nothing else from the second image.':'',reqParts=[{text:t+rugTxt},{inline_data:{mime_type:'image/jpeg',data:img.data}}];if(rug)reqParts.push({inline_data:{mime_type:'image/jpeg',data:rug}});
  const body={contents:[{parts:reqParts}],generationConfig:{responseModalities:['IMAGE'],imageConfig:{aspectRatio:img.ratio,imageSize:S.gemSize||'2K'}}};
