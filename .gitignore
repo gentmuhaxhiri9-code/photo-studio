@@ -2,3 +2,5 @@
 *.jpg
 Thumbs.db
 .DS_Store
+
+!sofa.jpg

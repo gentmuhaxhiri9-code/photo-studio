@@ -1,6 +1,6 @@
 // Keeps the app working without internet. Bump VERSION when files change.
-const VERSION = 'ps-v43';
-const FILES = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
+const VERSION = 'ps-v44';
+const FILES = ['./', './index.html', './manifest.webmanifest', './sofa.jpg', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

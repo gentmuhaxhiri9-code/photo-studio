@@ -115,3 +115,9 @@ Apply these universal upgrades regardless of what items are in the photo:
 - Handle multi-color stacks cleanly: only if multiple colorways of the same top/jacket are piled on top of each other, feature one as the neatly steamed centerpiece and fold the extra colorways into a tidy staggered stack in an upper corner (never duplicate the hero colorway in the stack).
 - Smooth creases and brighten lighting: gently smooth harsh fold creases and upgrade to bright, high-key natural side-window daylight with soft, clean shadows so the white rug looks pure and evenly lit while dark, black, and colored fabrics hold rich, crisp texture.
 - Colour check: after editing, every garment must be the exact same colour and shade as in the original photo. If any colour shifted, fix it to match the original before finishing.
+
+
+CREAM SOFA BACKGROUND (27 Dec)
+The owner can pick Rug or Cream sofa above the Gemini button. With Cream sofa, sofa.jpg is sent as the second image,
+the rug lines in the chosen prompt are swapped for sofa lines when it is sent (the saved prompts themselves do not change),
+and a short "BACKGROUND PHOTO" part is added at the end. The text is in index.html: SOFA_DESC, SOFA_REF, toSofa.

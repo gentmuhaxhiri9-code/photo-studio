@@ -117,6 +117,8 @@ nav svg{width:22px;height:22px}
     </div>
     <h2 class="step"><span>2</span>Look and frame</h2>
     <div class="chips" id="lookChips"></div>
+    <div class="lbl"><span>Background for the Gemini clean-up</span></div>
+    <div class="chips" id="bgChips" role="group" aria-label="Background for the Gemini clean-up"></div>
     <div class="row" style="margin-top:10px"><button id="gem" class="grow">✦ Clean up with Gemini</button><button id="gemAll" class="grow" hidden>✦ Clean up all</button></div>
     <p class="mute" id="gemHint" style="margin:6px 0 0"></p>
     <div id="fixBox" class="card" style="margin-top:10px" hidden>
@@ -176,7 +178,7 @@ nav svg{width:22px;height:22px}
   <button id="gemReset" style="width:100%;margin-top:8px">Restore this style's prompt</button>
   <label class="check" style="border:0"><input type="checkbox" id="gemProps"><span>Add props: Gemini adds 1–2 small props (sunglasses, a small handbag, a magazine or shoes) in the empty rug space</span></label>
   <h2>Your rug</h2>
-  <p class="mute" style="margin-top:0">Add one photo of your empty rug, taken from above with nothing on it. Gemini copies it every time, so all your photos have the same rug.</p>
+  <p class="mute" style="margin-top:0">Add one photo of your empty rug, taken from above with nothing on it. Gemini copies it every time, so all your photos have the same rug. It is used when the background is set to Rug.</p>
   <div class="row" style="align-items:center"><img id="rugImg" alt="Your rug" style="width:64px;height:64px;object-fit:cover;border-radius:10px;display:none"><button id="rugPick" class="grow">Add rug photo</button><button id="rugDel" class="grow" hidden>Remove</button></div>
   <input type="file" id="rugFile" accept="image/*" hidden>
   <h2>Automatic clean-up (paid)</h2>
@@ -319,6 +321,17 @@ Remove paper tags, stickers, hangers, dirt, lint, shoes and feet. Nothing may be
 const gemBase=()=>S.gemStyle==='mine'?GEM_MINE:S.gemStyle==='pro'?GEM_PRO:GEM_DEF;
 const GEM_STYLES=[['mine','My layout'],['pro','Pro re-shoot'],['clean','Clean-up']],GEM_NOTES={mine:'Your clothes stay where you laid them. Gemini gives the photo a clean white rug, bright even light and a neat finish.',pro:'Gemini makes a brand-new, eye-catching photo: new layout and studio light. Check that each item still looks like the real one.',clean:'Gemini cleans up your photo and keeps your layout.'};
 const PROPS_LINE=`- Add props (only after the clean-up above, so these are the only extra items in the photo): style the flat lay with 1–2 small, elegant props in the empty rug space (for example sunglasses, a small handbag, a magazine or shoes) in neutral colours that match the outfit. Never let props cover or touch the clothes.`;
+/* Background: the shop's rug, or a cream sofa standing on the rug (sofa.jpg goes to Gemini as the second image) */
+const BGS=[['rug','Rug'],['sofa','Cream sofa']],isSofa=()=>S.bg==='sofa';
+const SOFA_DESC='BACKGROUND: replace the whole background. The clothes lie on the wide, flat seat of a large, light cream boucle sofa, seen from straight above. The sofa stands on a white fluffy rug that shows around its edges.';
+const SOFA_REF=`BACKGROUND PHOTO (this replaces any other background mentioned above): the second image is a photo of the shop's own studio, a light cream boucle sofa on a white fluffy rug, seen from straight above. Use exactly this sofa and this rug: same colour, fabric, shape and look.
+- Lay the whole outfit flat on the wide sofa seat, in the arrangement asked for above. Nothing hangs over the edge of the seat, and nothing lies on the puffy backrest or on the rug.
+- If the outfit is wide or has many items, show the sofa larger in the frame so everything fits on the seat. Never squeeze, shrink or overlap single items to make them fit.
+- The sofa must not tint the clothes. Cream and white clothes stay clearly visible, with a small soft shadow under their edges.
+- Take nothing else from the second image.`;
+function toSofa(t){return[[/^BACKGROUND: replace the whole floor.*$/m,SOFA_DESC],[/^Background: a bright, pure white fluffy rug.*$/m,SOFA_DESC],['Keep the bright white fluffy rug as the background.',SOFA_DESC],['Extend the white rug at the edges if needed','Show more of the sofa at the edges if needed'],['clean empty rug border','clean empty border of sofa'],['wide empty white rug border','wide empty border of sofa'],['so the rug looks pure white','so the sofa looks bright and clean'],['across the clothes or the rug','across the clothes or the sofa'],['sit naturally on the rug','sit naturally on the sofa'],['in the empty rug space','in the empty space on the sofa seat']].reduce((s,[a,b])=>s.replace(a,()=>b),t)}
+let sofaImg=null;
+async function loadSofa(){if(sofaImg)return sofaImg;const r=await fetch('sofa.jpg');if(!r.ok)throw new Error('sofa');const b=await r.blob(),u=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});return sofaImg=u.split(',')[1]}
 const NAMES=['Pantolla','Xhamper','Pallto','Jakne','Fustan','Këmishë','Bluzë','Fund','Kostum','Çantë','Çizme','Këpucë'];
 const COLORS={cream:{bg:'#F6F1E8',name:'#6B5A3A',price:'#1D1A17',edge:'#D9CDB6',label:'Cream'},white:{bg:'#FFFFFF',name:'#6B5A3A',price:'#1D1A17',edge:'#E2DDD5',label:'White'},black:{bg:'#1D1A17',name:'#C9B48A',price:'#FFFFFF',edge:'#1D1A17',label:'Black'}};
 const SLIDERS=[['b','Brightness',85,140],['c','Contrast',85,130],['s','Colour',70,140],['w','Warmth',-20,20],['sh','Sharpness',0,100]];
@@ -415,7 +428,8 @@ function renderItems(){const p=photos[cur],box=$('items');box.textContent='';ren
   const pr=document.createElement('input');pr.type='text';pr.inputMode='decimal';pr.placeholder='16.99';pr.value=r.price;pr.setAttribute('aria-label','Price');pr.oninput=()=>{r.price=pr.value;draw()};
   const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Remove item');x.disabled=rows.length<2;x.onclick=()=>{p.items.splice(i,1);renderItems();draw()};d.append(n,pr,x);box.append(d)});
  const ab=$('addItem');ab.hidden=p.mode==='one'||rows.length>=max;ab.onclick=()=>{const s=SPOTS[p.items.length%4];p.items.push({name:'',price:'',x:s[0],y:s[1]});renderItems();draw();box.querySelector('.item:last-child input').focus()}}
-function renderStudio(){keep();const has=photos.length>0;$('empty').hidden=has;$('work').hidden=!has;if(!has)return;const p=photos[cur];renderThumbs();
+function renderBg(){chipRow($('bgChips'),BGS,isSofa()?'sofa':'rug',v=>{S.bg=v;persist();renderBg();toast(v==='sofa'?'Gemini will use the cream sofa':'Gemini will use your rug')})}
+function renderStudio(){keep();const has=photos.length>0;$('empty').hidden=has;$('work').hidden=!has;if(!has)return;const p=photos[cur];renderThumbs();renderBg();
  chipRow($('lookChips'),S.looks.map(l=>[l.id,l.name]),p.look,v=>{p.look=v;renderStudio()});
  const hk=!!getKey(),left=photos.filter(o=>!o.ai).length;$('gem').textContent=hk?(p.ai?'✦ Clean up again':'✦ Clean up with Gemini'):'✦ Clean up with Gemini';$('gemAll').hidden=!hk||photos.length<2||left<1;$('gemAll').textContent='✦ Clean up all ('+left+')';
  $('gemHint').textContent=hk?(p.ai?'Cleaned by Gemini. Hold "before" to compare with the original, or tap Reset to go back.':'Gemini cleans this photo for you, right here. About '+((S.gemSize||'2K')==='1K'?3:5)+' cents a photo.'):'Copies your prompt and sends this photo to the Gemini app. Paste the prompt there, save Gemini’s photo, then add it here with +.';
@@ -516,13 +530,13 @@ async function gemCall(key,body){let last=null;for(const ver of['v1','v1beta']){
  try{const r=await fetch('https://generativelanguage.googleapis.com/'+ver+'/models/'+GEM_MODEL+':generateContent',{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:ac.signal});
   if(r.ok)return await r.json();last={status:r.status,text:await r.text().catch(()=>'')};if(r.status!==404&&r.status!==400)break}finally{clearTimeout(to)}}
  const e=new Error('gemini');e.info=last;throw e}
-async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,pro=(S.gemStyle||'clean')!=='clean',pp=padOf(),pad=pro?0:pp,img=await b64jpeg(src,pad),t0=((S.gem||'').trim()||gemBase())+(pro&&pp>0?String.fromCharCode(10,10)+'Framing: show the whole outfit smaller in the frame, with a wide empty white rug border of about '+({0.07:'15',0.13:'20',0.2:'30'}[pp]||'20')+'% on every side. Nothing may touch the edges.':'')+(S.gemProps?String.fromCharCode(10)+PROPS_LINE:'');
+async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,sofa=isSofa(),bgImg=sofa?await loadSofa():rug,pro=sofa||(S.gemStyle||'clean')!=='clean',pp=padOf(),pad=pro?0:pp,img=await b64jpeg(src,pad),t0=((S.gem||'').trim()||gemBase())+(pro&&pp>0?String.fromCharCode(10,10)+'Framing: show the whole outfit smaller in the frame, with a wide empty white rug border of about '+({0.07:'15',0.13:'20',0.2:'30'}[pp]||'20')+'% on every side. Nothing may touch the edges.':'')+(S.gemProps?String.fromCharCode(10)+PROPS_LINE:'');
  const t=pad>0?'IMPORTANT FIRST STEP: this photo has a plain flat-colour border added around all four edges. Seamlessly fill that whole border with matching white fluffy rug, continuing the rug texture and light, so it looks like one natural photo taken from further away. Keep the clothes at their current size and position in the frame: do not enlarge, crop or move them to fill the space.'+String.fromCharCode(10,10)+t0:t0;
- const rugTxt=rug?String.fromCharCode(10,10)+'BACKGROUND: the second image is a photo of the shop\'s own rug. The background must be exactly this rug — same colour, fur length, fur texture and look. Take nothing else from the second image.':'',reqParts=[{text:t+rugTxt},{inline_data:{mime_type:'image/jpeg',data:img.data}}];if(rug)reqParts.push({inline_data:{mime_type:'image/jpeg',data:rug}});
+ const rugTxt=sofa?String.fromCharCode(10,10)+SOFA_REF:rug?String.fromCharCode(10,10)+'BACKGROUND: the second image is a photo of the shop\'s own rug. The background must be exactly this rug — same colour, fur length, fur texture and look. Take nothing else from the second image.':'',reqParts=[{text:(sofa?toSofa(t):t)+rugTxt},{inline_data:{mime_type:'image/jpeg',data:img.data}}];if(bgImg)reqParts.push({inline_data:{mime_type:'image/jpeg',data:bgImg}});
  const body={contents:[{parts:reqParts}],generationConfig:{responseModalities:['IMAGE'],imageConfig:{aspectRatio:img.ratio,imageSize:S.gemSize||'2K'}}};
  const j=await gemSend(key,body);
  const f=gemFile(j),src2=await loadFile(f);
- if(!p.orig)p.orig={src:null,file:p.file};p.prev=null;Object.assign(p,{src:src2,file:f,st:null,ai:true,angle:0,zoom:1,dx:0,dy:0});if(S.looks.find(l=>l.id==='orig'))p.look='orig'}
+ if(!p.orig)p.orig={src:null,file:p.file};p.prev=null;Object.assign(p,{src:src2,file:f,st:null,ai:true,bg:sofa?'sofa':'rug',angle:0,zoom:1,dx:0,dy:0});if(S.looks.find(l=>l.id==='orig'))p.look='orig'}
 function gemFile(j){const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[],im=parts.filter(x=>!x.thought).map(x=>x.inlineData||x.inline_data).filter(Boolean).pop();
  if(!im){const e=new Error('noimage');e.info={status:'noimage'};throw e}
  const bin=atob(im.data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const mt=im.mimeType||im.mime_type||'image/png';
@@ -530,7 +544,7 @@ function gemFile(j){const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].
 async function gemSend(key,body){try{return await gemCall(key,body)}catch(e){if(e.info&&e.info.status===429){await new Promise(r=>setTimeout(r,20000));return await gemCall(key,body)}throw e}}
 /* Fix one thing in a Gemini result: send the result + the original photo + the owner's note */
 async function aiFix(p,key,note){const cur1=await b64jpeg(p.file,0),org=await b64jpeg(p.orig.file,0);
- const t='Edit the FIRST image. It is a product photo of clothes for an Instagram shop. Change ONLY what the shop owner asks for below. Keep everything else in the first image exactly the same: the layout, position and size of every item, the light, the white rug background, the props and all other clothes. Do not add anything new unless the owner asks for it.'+String.fromCharCode(10,10)+'The SECOND image is the original real photo of the same clothes. If the request is about a garment (for example its length, shape, colour, buttons, writing or embroidery), copy how it really looks in the second image. Take nothing else from the second image.'+String.fromCharCode(10,10)+'The shop owner asks (it may be written in Albanian): "'+note.replace(/"/g,"'")+'"';
+ const t='Edit the FIRST image. It is a product photo of clothes for an Instagram shop. Change ONLY what the shop owner asks for below. Keep everything else in the first image exactly the same: the layout, position and size of every item, the light, '+(p.bg==='sofa'?'the cream sofa and white rug background':'the white rug background')+', the props and all other clothes. Do not add anything new unless the owner asks for it.'+String.fromCharCode(10,10)+'The SECOND image is the original real photo of the same clothes. If the request is about a garment (for example its length, shape, colour, buttons, writing or embroidery), copy how it really looks in the second image. Take nothing else from the second image.'+String.fromCharCode(10,10)+'The shop owner asks (it may be written in Albanian): "'+note.replace(/"/g,"'")+'"';
  const body={contents:[{parts:[{text:t},{inline_data:{mime_type:'image/jpeg',data:cur1.data}},{inline_data:{mime_type:'image/jpeg',data:org.data}}]}],generationConfig:{responseModalities:['IMAGE'],imageConfig:{aspectRatio:cur1.ratio,imageSize:S.gemSize||'2K'}}};
  const f=gemFile(await gemSend(key,body)),src2=await loadFile(f);p.prev={file:p.file};Object.assign(p,{src:src2,file:f,st:null})}
 const why=e=>{const s=e&&e.info&&e.info.status;return s===400||s===401||s===403?'Your Gemini key is not working. Check it in Looks.':s===429?'Google is busy or your limit is reached. Try again in a minute.':s==='noimage'?'Gemini did not return a photo. Try again.':e&&e.name==='AbortError'?'Gemini took too long. Try again.':'Could not reach Gemini. Check your internet.'};
@@ -546,7 +560,7 @@ $('fixGo').onclick=async()=>{const p=photos[cur],note=$('fixNote').value.trim(),
  if(ok){$('fixNote').value='';toast('Fixed. Not happy? Tap "Undo fix".')}else toast(why(err));renderStudio()};
 $('fixUndo').onclick=async()=>{const p=photos[cur];if(!p||!p.prev)return;try{const src=await loadFile(p.prev.file);Object.assign(p,{src,file:p.prev.file,st:null});p.prev=null;renderStudio();toast('Fix undone')}catch(e){toast('Could not undo')}};
 $('gemAll').onclick=()=>aiRun(photos.map((_,i)=>i).filter(i=>!photos[i].ai));
-$('gem').onclick=async()=>{const p=photos[cur];if(!p)return;if(getKey()){aiRun([cur]);return}const t=(S.gem||'').trim()||gemBase();let copied=false;
+$('gem').onclick=async()=>{const p=photos[cur];if(!p)return;if(getKey()){aiRun([cur]);return}const t0=(S.gem||'').trim()||gemBase(),t=isSofa()?toSofa(t0):t0;let copied=false;
  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(()=>{});copied=true}}catch(e){}
  if(!copied){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();try{copied=document.execCommand('copy')}catch(e){}a.remove()}
  const files=p.file?[p.file]:[];
@@ -617,7 +631,7 @@ let idb=null,keepT=0,restoring=true;
 function openDB(){return new Promise(ok=>{try{const r=indexedDB.open('photo-studio',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('files');d.createObjectStore('meta')};r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch(e){ok(null)}})}
 const tx=(st,mode)=>idb.transaction(st,mode).objectStore(st);
 const req=r=>new Promise(ok=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)});
-const STATE=['look','angle','zoom','dx','dy','mode','items','list','ai','adj','logo'];
+const STATE=['look','angle','zoom','dx','dy','mode','items','list','ai','bg','adj','logo'];
 function keep(){if(restoring||!idb)return;clearTimeout(keepT);keepT=setTimeout(async()=>{try{
  for(const p of photos){if(p._kf!==p.file||p._ko!==(p.orig&&p.orig.file)){await req(tx('files','readwrite').put({file:p.file,orig:p.orig?p.orig.file:null},p.id));p._kf=p.file;p._ko=p.orig&&p.orig.file}}
  const keys=await req(tx('files','readonly').getAllKeys())||[],ids=new Set(photos.map(p=>p.id));for(const k of keys)if(!ids.has(k))await req(tx('files','readwrite').delete(k));
