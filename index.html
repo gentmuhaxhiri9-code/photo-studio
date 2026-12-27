@@ -117,8 +117,12 @@ nav svg{width:22px;height:22px}
     </div>
     <h2 class="step"><span>2</span>Look and frame</h2>
     <div class="chips" id="lookChips"></div>
+    <div class="lbl"><span>Gemini clean-up</span></div>
+    <div class="chips" id="payChips"></div>
     <div class="row" style="margin-top:10px"><button id="gem" class="grow">✦ Clean up with Gemini</button><button id="gemAll" class="grow" hidden>✦ Clean up all</button></div>
     <p class="mute" id="gemHint" style="margin:6px 0 0"></p>
+    <button id="backPick" style="width:100%;margin-top:10px" hidden>Add Gemini's photo here</button>
+    <input type="file" id="backFile" accept="image/*" hidden>
     <div id="fixBox" class="card" style="margin-top:10px" hidden>
       <label for="fixNote" style="font-weight:600">Something wrong? Tell Gemini what to fix</label>
       <textarea id="fixNote" rows="2" style="margin-top:6px" placeholder="For example: remove the sunglasses. Or: the shirt is longer in real life."></textarea>
@@ -392,8 +396,9 @@ function renderItems(){const p=photos[cur],box=$('items');box.textContent='';ren
  const ab=$('addItem');ab.hidden=p.mode==='one'||rows.length>=max;ab.onclick=()=>{const s=SPOTS[p.items.length%4];p.items.push({name:'',price:'',x:s[0],y:s[1]});renderItems();draw();box.querySelector('.item:last-child input').focus()}}
 function renderStudio(){keep();const has=photos.length>0;$('empty').hidden=has;$('work').hidden=!has;if(!has)return;const p=photos[cur];renderThumbs();
  chipRow($('lookChips'),S.looks.map(l=>[l.id,l.name]),p.look,v=>{p.look=v;renderStudio()});
- const hk=!!getKey(),left=photos.filter(o=>!o.ai).length;$('gem').textContent=hk?(p.ai?'✦ Clean up again':'✦ Clean up with Gemini'):'✦ Clean up with Gemini';$('gemAll').hidden=!hk||photos.length<2||left<1;$('gemAll').textContent='✦ Clean up all ('+left+')';
- $('gemHint').textContent=hk?(p.ai?'Cleaned by Gemini. Hold "before" to compare with the original, or tap Reset to go back.':'Gemini cleans this photo for you, right here. About '+((S.gemSize||'2K')==='1K'?3:5)+' cents a photo.'):'Copies your prompt and sends this photo to the Gemini app. Paste the prompt there, save Gemini’s photo, then add it here with +.';
+ chipRow($('payChips'),[['free','Free (Gemini app)'],['paid','Paid (automatic)']],S.gemPay&&getKey()?'paid':'free',v=>{if(v==='paid'&&!getKey()){toast('Paid needs a Gemini key. Add it in Looks.');return}S.gemPay=v==='paid';persist();renderStudio()});
+ const hk=!!payKey(),left=photos.filter(o=>!o.ai).length;$('gem').textContent=hk?(p.ai?'✦ Clean up again':'✦ Clean up with Gemini'):'✦ Open in Gemini app';$('backPick').hidden=hk;$('gemAll').hidden=!hk||photos.length<2||left<1;$('gemAll').textContent='✦ Clean up all ('+left+')';
+ $('gemHint').textContent=hk?(p.ai?'Cleaned by Gemini. Hold "before" to compare with the original, or tap Reset to go back.':'Gemini cleans this photo for you, right here. About '+((S.gemSize||'2K')==='1K'?3:5)+' cents a photo.'):(p.ai?'Gemini photo is in. Something wrong? Tell Gemini in its app, save the new photo and add it here again.':'No cost per photo. 1) Tap the button and choose Gemini. 2) Paste the prompt'+(rug?' and add your rug photo':'')+'. 3) Save Gemini’s photo and add it below.');
  $('fixBox').hidden=!(hk&&p.ai&&p.orig);$('fixUndo').hidden=!p.prev;
  renderAdj(p);
  $('ang').value=p.angle;$('angO').textContent=(p.angle>0?'+':'')+p.angle+'°';$('zoom').value=p.zoom;$('zoomO').textContent=Math.round(p.zoom*100)+'%';
@@ -474,9 +479,10 @@ $('gemPrompt').oninput=e=>{S.gem=e.target.value.trim()===gemBase().trim()?'':e.t
 $('gemReset').onclick=()=>{S.gem='';persist();$('gemPrompt').value=gemBase();toast('Prompt restored')};
 /* ---------- automatic Gemini clean-up (paid, key kept only on this phone) ---------- */
 const GEM_MODEL='gemini-nano-banana-2.1';
+const payKey=()=>S.gemPay?getKey():'';
 const getKey=()=>{try{return localStorage.getItem('ps-gem-key')||''}catch(e){return''}};
-function renderKey(){const k=getKey();$('keyNote').textContent=k?'Key saved (ends in …'+k.slice(-4)+'). "Clean up" now works automatically.':'Paste your Gemini key to clean up photos automatically, many at once.';$('gemKey').value='';$('keyDel').disabled=!k;$('gemSize').value=S.gemSize||'2K';$('gemPad').value=String(padOf())}
-$('keySave').onclick=()=>{const v=$('gemKey').value.trim();if(v.length<20){toast('That does not look like a key');return}try{localStorage.setItem('ps-gem-key',v)}catch(e){}renderKey();toast('Key saved on this phone')};
+function renderKey(){const k=getKey();$('keyNote').textContent=k?'Key saved (ends in …'+k.slice(-4)+'). It is used only when the switch in Studio is on Paid.':'Paste your Gemini key to clean up photos automatically, many at once.';$('gemKey').value='';$('keyDel').disabled=!k;$('gemSize').value=S.gemSize||'2K';$('gemPad').value=String(padOf())}
+$('keySave').onclick=()=>{const v=$('gemKey').value.trim();if(v.length<20){toast('That does not look like a key');return}try{localStorage.setItem('ps-gem-key',v)}catch(e){}S.gemPay=true;persist();renderKey();toast('Key saved. Studio is now on Paid.')};
 $('keyDel').onclick=()=>{try{localStorage.removeItem('ps-gem-key')}catch(e){}renderKey();toast('Key removed')};
 $('gemSize').onchange=e=>{S.gemSize=e.target.value;persist()};
 const padOf=()=>S.gemPad==null?0.13:S.gemPad;
@@ -491,12 +497,14 @@ async function gemCall(key,body){let last=null;for(const ver of['v1','v1beta']){
  try{const r=await fetch('https://generativelanguage.googleapis.com/'+ver+'/models/'+GEM_MODEL+':generateContent',{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:ac.signal});
   if(r.ok)return await r.json();last={status:r.status,text:await r.text().catch(()=>'')};if(r.status!==404&&r.status!==400)break}finally{clearTimeout(to)}}
  const e=new Error('gemini');e.info=last;throw e}
-async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,pro=S.gemStyle==='pro',pp=padOf(),pad=pro?0:pp,img=await b64jpeg(src,pad),t0=((S.gem||'').trim()||gemBase())+(pro&&pp>0?String.fromCharCode(10,10)+'Framing: show the whole outfit smaller in the frame, with a wide empty white rug border of about '+({0.07:'15',0.13:'20',0.2:'30'}[pp]||'20')+'% on every side. Nothing may touch the edges.':'')+(S.gemProps?String.fromCharCode(10)+PROPS_LINE:'');
+const frameTxt=pp=>'Framing: show the whole outfit smaller in the frame, with a wide empty white rug border of about '+({0.07:'15',0.13:'20',0.2:'30'}[pp]||'20')+'% on every side. Nothing may touch the edges.';
+async function aiClean(p,key){const src=p.orig?p.orig.file:p.file,pro=S.gemStyle==='pro',pp=padOf(),pad=pro?0:pp,img=await b64jpeg(src,pad),t0=((S.gem||'').trim()||gemBase())+(pro&&pp>0?String.fromCharCode(10,10)+frameTxt(pp):'')+(S.gemProps?String.fromCharCode(10)+PROPS_LINE:'');
  const t=pad>0?'IMPORTANT FIRST STEP: this photo has a plain flat-colour border added around all four edges. Seamlessly fill that whole border with matching white fluffy rug, continuing the rug texture and light, so it looks like one natural photo taken from further away. Keep the clothes at their current size and position in the frame: do not enlarge, crop or move them to fill the space.'+String.fromCharCode(10,10)+t0:t0;
  const rugTxt=rug?String.fromCharCode(10,10)+'BACKGROUND: the second image is a photo of the shop\'s own rug. The background must be exactly this rug — same colour, fur length, fur texture and look. Take nothing else from the second image.':'',reqParts=[{text:t+rugTxt},{inline_data:{mime_type:'image/jpeg',data:img.data}}];if(rug)reqParts.push({inline_data:{mime_type:'image/jpeg',data:rug}});
  const body={contents:[{parts:reqParts}],generationConfig:{responseModalities:['IMAGE'],imageConfig:{aspectRatio:img.ratio,imageSize:S.gemSize||'2K'}}};
  const j=await gemSend(key,body);
- const f=gemFile(j),src2=await loadFile(f);
+ await putAi(p,gemFile(j))}
+async function putAi(p,f){const src2=await loadFile(f);
  if(!p.orig)p.orig={src:null,file:p.file};p.prev=null;Object.assign(p,{src:src2,file:f,st:null,ai:true,angle:0,zoom:1,dx:0,dy:0});if(S.looks.find(l=>l.id==='orig'))p.look='orig'}
 function gemFile(j){const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[],im=parts.filter(x=>!x.thought).map(x=>x.inlineData||x.inline_data).filter(Boolean).pop();
  if(!im){const e=new Error('noimage');e.info={status:'noimage'};throw e}
@@ -510,23 +518,25 @@ async function aiFix(p,key,note){const cur1=await b64jpeg(p.file,0),org=await b6
  const f=gemFile(await gemSend(key,body)),src2=await loadFile(f);p.prev={file:p.file};Object.assign(p,{src:src2,file:f,st:null})}
 const why=e=>{const s=e&&e.info&&e.info.status;return s===400||s===401||s===403?'Your Gemini key is not working. Check it in Looks.':s===429?'Google is busy or your limit is reached. Try again in a minute.':s==='noimage'?'Gemini did not return a photo. Try again.':e&&e.name==='AbortError'?'Gemini took too long. Try again.':'Could not reach Gemini. Check your internet.'};
 let aiBusy=false;
-async function aiRun(idx){const key=getKey();if(!key||aiBusy)return;aiBusy=true;const btns=[$('gem'),$('gemAll')];btns.forEach(b=>b.disabled=true);let done=0,bad=0,err=null;const q=idx.map(i=>photos[i]);
+async function aiRun(idx){const key=payKey();if(!key||aiBusy)return;aiBusy=true;const btns=[$('gem'),$('gemAll')];btns.forEach(b=>b.disabled=true);let done=0,bad=0,err=null;const q=idx.map(i=>photos[i]);
  const work=async()=>{while(q.length){const p=q.shift();if(!p||!photos.includes(p)){done++;continue}try{await aiClean(p,key)}catch(e){bad++;err=e}done++;toast('Gemini: '+done+' of '+idx.length+' done…');if(!photos.length)continue;if(photos[cur]===p)renderStudio();else renderThumbs()}};
  toast(idx.length>1?'Sending '+idx.length+' photos to Gemini…':'Sending to Gemini…');
  try{await Promise.all([work(),work(),work()].slice(0,Math.min(3,idx.length)))}finally{aiBusy=false;btns.forEach(b=>b.disabled=false);renderStudio()}
  toast(bad?(bad===idx.length?why(err):bad+' photo(s) failed. '+why(err)):(idx.length>1?'All '+idx.length+' photos cleaned':'Photo cleaned. Hold "before" to compare.'))}
-$('fixGo').onclick=async()=>{const p=photos[cur],note=$('fixNote').value.trim(),key=getKey();if(!p||!p.ai||!p.orig||aiBusy)return;if(!note){toast('Write what Gemini should fix first');$('fixNote').focus();return}if(!key)return;
+$('fixGo').onclick=async()=>{const p=photos[cur],note=$('fixNote').value.trim(),key=payKey();if(!p||!p.ai||!p.orig||aiBusy)return;if(!note){toast('Write what Gemini should fix first');$('fixNote').focus();return}if(!key)return;
  aiBusy=true;const btns=[$('gem'),$('gemAll'),$('fixGo'),$('fixUndo')];btns.forEach(b=>b.disabled=true);toast('Sending your fix to Gemini…');let ok=false,err=null;
  try{await aiFix(p,key,note);ok=true}catch(e){err=e}finally{aiBusy=false;btns.forEach(b=>b.disabled=false)}
  if(ok){$('fixNote').value='';toast('Fixed. Not happy? Tap "Undo fix".')}else toast(why(err));renderStudio()};
 $('fixUndo').onclick=async()=>{const p=photos[cur];if(!p||!p.prev)return;try{const src=await loadFile(p.prev.file);Object.assign(p,{src,file:p.prev.file,st:null});p.prev=null;renderStudio();toast('Fix undone')}catch(e){toast('Could not undo')}};
 $('gemAll').onclick=()=>aiRun(photos.map((_,i)=>i).filter(i=>!photos[i].ai));
-$('gem').onclick=async()=>{const p=photos[cur];if(!p)return;if(getKey()){aiRun([cur]);return}const t=(S.gem||'').trim()||gemBase();let copied=false;
+$('gem').onclick=async()=>{const p=photos[cur];if(!p)return;if(payKey()){aiRun([cur]);return}const nl=String.fromCharCode(10,10),pp=padOf(),t=((S.gem||'').trim()||gemBase())+(pp>0?nl+frameTxt(pp):'')+(S.gemProps?String.fromCharCode(10)+PROPS_LINE:'')+(rug?nl+'BACKGROUND: if a second image is attached, it is a photo of my own rug. Use exactly this rug as the background — same colour, fur length and texture. Take nothing else from it.':'');let copied=false;
  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(()=>{});copied=true}}catch(e){}
  if(!copied){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();try{copied=document.execCommand('copy')}catch(e){}a.remove()}
- const files=p.file?[p.file]:[];
+ const sf=p.orig?p.orig.file:p.file,files=sf?[sf]:[];
  if(files.length&&navigator.canShare&&navigator.share&&navigator.canShare({files})){toast('Prompt copied. Choose Gemini, then paste.');try{await navigator.share({files})}catch(e){if(e&&e.name!=='AbortError')toast('Could not open the share menu. Try again.')}}
  else toast(copied?'Prompt copied. Open Gemini, add this photo and paste.':'Open Gemini and add this photo.')};
+$('backPick').onclick=()=>$('backFile').click();
+$('backFile').onchange=async e=>{const f=e.target.files[0],p=photos[cur];e.target.value='';if(!f||!p)return;try{await putAi(p,f);renderStudio();toast('Gemini photo added. Hold "before" to compare.')}catch(err){toast('Could not open that photo')}};
 $('lkName').oninput=e=>{look(lookSel).name=e.target.value||'Look';persist();chipRow($('lookList'),S.looks.map(l=>[l.id,l.name+(l.id===S.def?' ★':'')]),lookSel,v=>{lookSel=v;renderLooks()})};
 $('lkShape').onchange=e=>{look(lookSel).shape=e.target.value;persist();photos.forEach(clampPan);draw()};
 $('lkDefault').onclick=()=>{S.def=lookSel;persist();renderLooks();toast('New photos will use this look')};
@@ -613,7 +623,7 @@ $('rugFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
  rug=c.toDataURL('image/jpeg',.85).split(',')[1];if(idb)await req(tx('meta','readwrite').put(rug,'rug'));renderRug();toast('Rug photo saved')}catch(err){toast('Could not open that photo')}};
 $('rugDel').onclick=async()=>{rug=null;if(idb){try{await req(tx('meta','readwrite').delete('rug'))}catch(e){}}renderRug();toast('Rug photo removed')};
 renderStudio();
-restore().then(loadRug);
+restore().then(loadRug).then(renderStudio);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
