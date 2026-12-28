@@ -126,3 +126,8 @@ SOFA INSTRUCTIONS, SECOND VERSION (28 Dec, ps-v45)
 After the first real test the sofa text got: whole outfit fits on the seat, soft shadows, even light, true black.
 The Rug instructions did not change. TO GO BACK to the first sofa version (ps-v44): it is saved in git under the
 tag "sofa-v1-ps-v44" (copy SOFA_REF and toSofa from index.html there, then bump VERSION in sw.js).
+
+SOFA + PRO RE-SHOOT, REAL SHAPE RULE (28 Dec, ps-v46)
+Pro re-shoot on the sofa made wide batwing tops narrower and longer. A "REAL SHAPE" rule is now added, only for
+Cream sofa + Pro re-shoot (SOFA_SHAPE in index.html). Rug and My layout did not change.
+TO GO BACK to the version before this: git tag "sofa-v2-ps-v45".
