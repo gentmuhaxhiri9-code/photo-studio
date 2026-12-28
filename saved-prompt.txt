@@ -121,3 +121,8 @@ CREAM SOFA BACKGROUND (27 Dec)
 The owner can pick Rug or Cream sofa above the Gemini button. With Cream sofa, sofa.jpg is sent as the second image,
 the rug lines in the chosen prompt are swapped for sofa lines when it is sent (the saved prompts themselves do not change),
 and a short "BACKGROUND PHOTO" part is added at the end. The text is in index.html: SOFA_DESC, SOFA_REF, toSofa.
+
+SOFA INSTRUCTIONS, SECOND VERSION (28 Dec, ps-v45)
+After the first real test the sofa text got: whole outfit fits on the seat, soft shadows, even light, true black.
+The Rug instructions did not change. TO GO BACK to the first sofa version (ps-v44): it is saved in git under the
+tag "sofa-v1-ps-v44" (copy SOFA_REF and toSofa from index.html there, then bump VERSION in sw.js).
